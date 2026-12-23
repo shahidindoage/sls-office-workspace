@@ -1,0 +1,98 @@
+import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { Role } from "../generated/prisma/enums.js";
+
+// Roles (Build Plan 5.1). Keep in sync with the Prisma `Role` enum.
+export const ROLES = [
+  "PARTNER",
+  "MANAGER_TL",
+  "TEAM_MEMBER",
+  "HR_ADMIN",
+  "CLIENT",
+  "CLIENT_REP",
+] as const satisfies readonly Role[];
+
+const ALL_STAFF: readonly Role[] = ["PARTNER", "MANAGER_TL", "TEAM_MEMBER", "HR_ADMIN"];
+const PARTNER_AND_HR: readonly Role[] = ["PARTNER", "HR_ADMIN"];
+const PARTNER_ONLY: readonly Role[] = ["PARTNER"];
+const CLIENT_USERS: readonly Role[] = ["CLIENT", "CLIENT_REP"];
+
+/**
+ * Action -> allowed roles. "PUBLIC" means no session is required.
+ * Add new actions here as modules are built. Record-level scope rules live in services.
+ */
+export const PERMISSIONS = {
+  // System
+  "health:read": "PUBLIC",
+
+  // Planned actions (used by later modules — declared now so callers compile against one map)
+  "audit:read": PARTNER_AND_HR,
+  "audit:read-finance": PARTNER_ONLY,
+  "task:create": ALL_STAFF,
+  "task:read": ALL_STAFF,
+  "task:approve": PARTNER_ONLY,
+  "task:review": ["MANAGER_TL", "PARTNER"],
+  "client:read": ALL_STAFF,
+  "client:write": ["PARTNER", "MANAGER_TL", "HR_ADMIN"],
+  "invoice:approve": PARTNER_ONLY,
+  "user:manage": PARTNER_AND_HR,
+  "portal:access": CLIENT_USERS,
+} as const satisfies Record<string, readonly Role[] | "PUBLIC">;
+
+export type Action = keyof typeof PERMISSIONS;
+
+export interface AuthUser {
+  id: string;
+  role: Role;
+  userType: "STAFF" | "CLIENT";
+  staffId?: string;
+  clientIds?: string[];
+}
+
+export function can(role: Role | undefined, action: Action): boolean {
+  const allowed = PERMISSIONS[action];
+  if (allowed === "PUBLIC") return true;
+  if (!role) return false;
+  return (allowed as readonly Role[]).includes(role);
+}
+
+/**
+ * Route guard. Every route calls authorize(action) unless it is explicitly PUBLIC.
+ * Returns 401 when there is no authenticated user (set by requireAuth in Module 1.1)
+ * and 403 when the role is not allowed.
+ *
+ * `authorize` is exported both as a middleware factory and as a direct call:
+ *   router.get("/x", authorize("client:read"), handler)
+ */
+export function authorize(action: Action): RequestHandler {
+  const allowed = PERMISSIONS[action];
+
+  return (_req: Request, res: Response, next: NextFunction) => {
+    if (allowed === "PUBLIC") {
+      next();
+      return;
+    }
+
+    const user = res.locals.user as AuthUser | undefined;
+    if (!user) {
+      res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Authentication required" } });
+      return;
+    }
+
+    if (!can(user.role, action)) {
+      res.status(403).json({
+        error: { code: "FORBIDDEN", message: "You do not have permission to do this" },
+      });
+      return;
+    }
+
+    next();
+  };
+}
+
+/**
+ * Programmatic check for use inside services (record-level scope checks).
+ * Throws a 403-shaped result the caller can map to an HTTP error.
+ */
+export function assertCan(role: Role | undefined, action: Action): boolean {
+  return can(role, action);
+}

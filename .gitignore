@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Generated Prisma client (re-created by `prisma generate` on install)
+backend/src/generated/
+
+# Build output
+dist/
+.vite/
+*.tsbuildinfo
+
+# Local file storage (keep the empty folder only)
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+AGENTS.md
+docs/SLS_Build_Plan.md
+docs/SLS_Modules_Specification.md
