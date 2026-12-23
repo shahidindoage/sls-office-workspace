@@ -22,6 +22,11 @@ backend/storage/*
 *.log
 npm-debug.log*
 
+# Local API-test scratch files (may contain session cookies — never commit)
+cookies.txt
+login.json
+create.json
+
 # OS / editor
 .DS_Store
 Thumbs.db
