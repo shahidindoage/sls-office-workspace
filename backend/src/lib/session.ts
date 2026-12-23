@@ -17,6 +17,16 @@ export function sessionExpiry(from = new Date()): Date {
   return new Date(from.getTime() + SESSION_TTL_MS);
 }
 
+/** Idle timeout: a session with no activity for this long is revoked. */
+export const SESSION_IDLE_MS = env.SESSION_IDLE_HOURS * 60 * 60 * 1000;
+
+/** How often (at most) requireAuth refreshes last_seen_at, to avoid a DB write per request. */
+export const LAST_SEEN_REFRESH_MS = 60_000;
+
+export function isSessionIdle(lastSeenAt: Date, now = new Date()): boolean {
+  return now.getTime() - lastSeenAt.getTime() > SESSION_IDLE_MS;
+}
+
 export function getSessionToken(req: Request): string | null {
   const header = req.headers.cookie;
   if (!header) return null;

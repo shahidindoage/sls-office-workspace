@@ -4,11 +4,21 @@ import { LoadingState } from "@/components/LoadingState";
 import { useAuth, type Role } from "@/lib/auth";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
     return <LoadingState label="Checking your session…" />;
+  }
+
+  if (!user && sessionExpired) {
+    return (
+      <Navigate
+        to="/session-expired"
+        replace
+        state={{ from: location.pathname + location.search }}
+      />
+    );
   }
 
   if (!user) {
@@ -29,10 +39,14 @@ export function RequireRole({
   roles: Role[];
   children: ReactNode;
 }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, sessionExpired } = useAuth();
 
   if (isLoading) {
     return <LoadingState label="Checking your session…" />;
+  }
+
+  if (!user && sessionExpired) {
+    return <Navigate to="/session-expired" replace />;
   }
 
   if (!user) {

@@ -6,6 +6,7 @@ import { ForbiddenPage } from "@/modules/auth/pages/ForbiddenPage";
 import { ForgotPasswordPage } from "@/modules/auth/pages/ForgotPasswordPage";
 import { LoginPage } from "@/modules/auth/pages/LoginPage";
 import { ResetPasswordPage } from "@/modules/auth/pages/ResetPasswordPage";
+import { SessionExpiredPage } from "@/modules/auth/pages/SessionExpiredPage";
 import { NotFoundPage } from "@/modules/not-found/pages/NotFoundPage";
 
 export interface AppRoute {
@@ -31,6 +32,7 @@ export const appRoutes: AppRoute[] = [
     ),
   },
   { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/session-expired", element: <SessionExpiredPage /> },
   {
     path: "/change-password",
     element: (

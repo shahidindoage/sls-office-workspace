@@ -3,14 +3,25 @@ import { z } from "zod";
 import { requireAuth, getAuth } from "../../middleware/requireAuth.js";
 import { badRequest } from "../../middleware/error.js";
 import { clearSessionCookie, setSessionCookie } from "../../lib/session.js";
+import { rateLimit } from "../../lib/rateLimit.js";
 import * as authService from "./auth.service.js";
 
 export const authRouter = Router();
 
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+// IP-level backstops (per-account lockout lives in auth.service). Generous enough
+// for a shared office IP, tight enough to blunt automated guessing.
+const loginLimiter = rateLimit({ windowMs: FIFTEEN_MINUTES, max: 30 });
+const forgotPasswordLimiter = rateLimit({ windowMs: FIFTEEN_MINUTES, max: 5 });
+const resetPasswordLimiter = rateLimit({ windowMs: FIFTEEN_MINUTES, max: 10 });
+
 const loginSchema = z.object({
   loginId: z.string().trim().min(1, "Login ID is required"),
   password: z.string().min(1, "Password is required"),
-  mode: z.enum(["STAFF", "CLIENT"]),
+  // Spec values are lowercase ("staff" | "client"); accept uppercase too.
+  mode: z
+    .enum(["staff", "client", "STAFF", "CLIENT"])
+    .transform((v) => v.toUpperCase() as "STAFF" | "CLIENT"),
 });
 
 const forgotPasswordSchema = z.object({
@@ -35,7 +46,7 @@ function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   return result.data;
 }
 
-authRouter.post("/auth/login", async (req: Request, res: Response) => {
+authRouter.post("/auth/login", loginLimiter, async (req: Request, res: Response) => {
   const input = parseBody(loginSchema, req.body);
   const result = await authService.login(input, {
     ip: req.ip,
@@ -66,7 +77,7 @@ authRouter.post("/auth/change-password", requireAuth, async (req: Request, res: 
   res.status(200).json({ data: { ok: true } });
 });
 
-authRouter.post("/auth/forgot-password", async (req: Request, res: Response) => {
+authRouter.post("/auth/forgot-password", forgotPasswordLimiter, async (req: Request, res: Response) => {
   const input = parseBody(forgotPasswordSchema, req.body);
   await authService.forgotPassword(input.loginId);
   res.status(200).json({
@@ -77,7 +88,7 @@ authRouter.post("/auth/forgot-password", async (req: Request, res: Response) => 
   });
 });
 
-authRouter.post("/auth/reset-password", async (req: Request, res: Response) => {
+authRouter.post("/auth/reset-password", resetPasswordLimiter, async (req: Request, res: Response) => {
   const input = parseBody(resetPasswordSchema, req.body);
   await authService.resetPassword(input);
   clearSessionCookie(res);

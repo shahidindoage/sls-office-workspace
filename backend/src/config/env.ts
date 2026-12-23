@@ -17,6 +17,9 @@ const envSchema = z.object({
   SESSION_SECRET: z.string().min(16, "SESSION_SECRET must be at least 16 characters"),
   SESSION_COOKIE_NAME: z.string().min(1).default("sls_session"),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  SESSION_IDLE_HOURS: z.coerce.number().int().positive().default(12),
+  LOGIN_MAX_FAILURES: z.coerce.number().int().positive().default(5),
+  LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
   APP_TIMEZONE: z.string().default("Asia/Kolkata"),
   ALLOW_DB_RESET: booleanString.default(false),
 

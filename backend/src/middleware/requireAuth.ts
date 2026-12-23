@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../lib/db.js";
-import { getSessionToken, hashSessionToken } from "../lib/session.js";
+import { getSessionToken, hashSessionToken, isSessionIdle, LAST_SEEN_REFRESH_MS } from "../lib/session.js";
 import type { AuthUser } from "../lib/permissions.js";
 
 export interface AuthedLocals {
@@ -47,8 +47,30 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   });
 
   if (!session || session.revokedAt || session.expiresAt <= new Date() || !session.user.isActive) {
-    res.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Authentication required" } });
+    // A cookie was presented but the session is gone/expired/revoked: tell the client
+    // distinctly (code SESSION_EXPIRED) so the UI can show the session-expired page.
+    res.status(401).json({
+      error: { code: "SESSION_EXPIRED", message: "Your session has expired. Please sign in again." },
+    });
     return;
+  }
+
+  const now = new Date();
+
+  if (isSessionIdle(session.lastSeenAt, now)) {
+    await prisma.session.updateMany({
+      where: { id: session.id, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    res.status(401).json({
+      error: { code: "SESSION_EXPIRED", message: "Your session has expired. Please sign in again." },
+    });
+    return;
+  }
+
+  // Refresh activity timestamp at most once a minute (sliding idle window).
+  if (now.getTime() - session.lastSeenAt.getTime() > LAST_SEEN_REFRESH_MS) {
+    await prisma.session.update({ where: { id: session.id }, data: { lastSeenAt: now } });
   }
 
   const user: AuthUser = {
@@ -62,5 +84,22 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
   res.locals.user = user;
   res.locals.sessionId = session.id;
+
+  // Accounts that must change their password may only reach the self-service
+  // auth endpoints until they do (enforced server-side, not just in the UI).
+  if (user.mustChangePassword) {
+    const allowedSuffixes = ["/auth/me", "/auth/logout", "/auth/change-password"];
+    const allowed = allowedSuffixes.some((suffix) => req.path.endsWith(suffix));
+    if (!allowed) {
+      res.status(403).json({
+        error: {
+          code: "PASSWORD_CHANGE_REQUIRED",
+          message: "You must change your password before continuing.",
+        },
+      });
+      return;
+    }
+  }
+
   next();
 }

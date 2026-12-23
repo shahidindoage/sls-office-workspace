@@ -43,6 +43,8 @@ interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** True when the last session check failed because the session expired/was revoked. */
+  sessionExpired: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
@@ -53,18 +55,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
       const result = await apiFetch<{ user: AuthUser }>("/auth/me");
       setUser(result.user);
+      setSessionExpired(false);
       return result.user;
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        setUser(null);
-        return null;
+      if (err instanceof ApiError && err.code === "SESSION_EXPIRED") {
+        setSessionExpired(true);
+      } else {
+        setSessionExpired(false);
       }
-      // For transient failures, keep the current user state but surface no crash.
       setUser(null);
       return null;
     }
@@ -75,9 +79,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const result = await apiFetch<{ user: AuthUser }>("/auth/me");
-        if (active) setUser(result.user);
-      } catch {
-        if (active) setUser(null);
+        if (active) {
+          setUser(result.user);
+          setSessionExpired(false);
+        }
+      } catch (err) {
+        if (active) {
+          setUser(null);
+          setSessionExpired(err instanceof ApiError && err.code === "SESSION_EXPIRED");
+        }
       } finally {
         if (active) setIsLoading(false);
       }
@@ -93,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: input,
     });
     setUser(result.user);
+    setSessionExpired(false);
     return result.user;
   }, []);
 
@@ -101,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiFetch<{ ok: boolean }>("/auth/logout", { method: "POST" });
     } finally {
       setUser(null);
+      setSessionExpired(false);
     }
   }, []);
 
@@ -109,11 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isLoading,
       isAuthenticated: !!user,
+      sessionExpired,
       login,
       logout,
       refreshUser,
     }),
-    [user, isLoading, login, logout, refreshUser],
+    [user, isLoading, sessionExpired, login, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
