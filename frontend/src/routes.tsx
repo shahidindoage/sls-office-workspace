@@ -1,5 +1,11 @@
 import type { ReactElement } from "react";
+import { RedirectIfAuthed, RequireAuth } from "@/components/auth/RouteGuards";
 import { HomePage } from "@/modules/dashboard/pages/HomePage";
+import { ChangePasswordPage } from "@/modules/auth/pages/ChangePasswordPage";
+import { ForbiddenPage } from "@/modules/auth/pages/ForbiddenPage";
+import { ForgotPasswordPage } from "@/modules/auth/pages/ForgotPasswordPage";
+import { LoginPage } from "@/modules/auth/pages/LoginPage";
+import { ResetPasswordPage } from "@/modules/auth/pages/ResetPasswordPage";
 import { NotFoundPage } from "@/modules/not-found/pages/NotFoundPage";
 
 export interface AppRoute {
@@ -8,6 +14,46 @@ export interface AppRoute {
 }
 
 export const appRoutes: AppRoute[] = [
-  { path: "/", element: <HomePage /> },
+  {
+    path: "/login",
+    element: (
+      <RedirectIfAuthed>
+        <LoginPage />
+      </RedirectIfAuthed>
+    ),
+  },
+  {
+    path: "/forgot-password",
+    element: (
+      <RedirectIfAuthed>
+        <ForgotPasswordPage />
+      </RedirectIfAuthed>
+    ),
+  },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
+  {
+    path: "/change-password",
+    element: (
+      <RequireAuth>
+        <ChangePasswordPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/forbidden",
+    element: (
+      <RequireAuth>
+        <ForbiddenPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/",
+    element: (
+      <RequireAuth>
+        <HomePage />
+      </RequireAuth>
+    ),
+  },
   { path: "*", element: <NotFoundPage /> },
 ];

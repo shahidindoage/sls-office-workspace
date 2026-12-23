@@ -1,22 +1,20 @@
-import { Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { navForRole } from "./nav";
 import { cn } from "@/lib/utils";
-import { ROLE_LABELS, useAuth, type Role } from "@/lib/auth";
+import { ROLE_LABELS, useAuth } from "@/lib/auth";
 import { APP_TIMEZONE } from "@/lib/date";
 
-const ROLE_OPTIONS = Object.keys(ROLE_LABELS) as Role[];
-
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
-  const { previewRole } = useAuth();
-  const sections = navForRole(previewRole);
+  const { user } = useAuth();
+  const sections = navForRole(user?.role ?? null);
 
-  if (!previewRole) {
+  if (!user) {
     return (
       <p className="px-3 py-2 text-sm text-muted-foreground">
-        Sign in to see your work. In the meantime, pick a role preview in the top bar to see the menu.
+        Sign in to see your work.
       </p>
     );
   }
@@ -50,59 +48,92 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </ul>
         </div>
       ))}
+
+      <div className="border-t pt-3">
+        <NavLink
+          to="/change-password"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            cn(
+              "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground",
+              isActive && "bg-accent text-accent-foreground",
+            )
+          }
+        >
+          <span className="truncate">Change password</span>
+        </NavLink>
+      </div>
     </nav>
   );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { previewRole, setPreviewRole } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    navigate("/login");
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          onClick={() => setMobileOpen((v) => !v)}
-        >
-          {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-        </Button>
-        <Link to="/" className="flex items-center gap-2 font-semibold">
+        {user ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </Button>
+        ) : null}
+
+        <Link to={user ? "/" : "/login"} className="flex items-center gap-2 font-semibold">
           <span className="flex size-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
             SLS
           </span>
           <span className="hidden sm:inline">Office Workspace</span>
         </Link>
 
-        <div className="ml-auto flex items-center gap-2">
-          <label htmlFor="role-preview" className="hidden text-xs text-muted-foreground sm:block">
-            Preview menu as
-          </label>
-          <select
-            id="role-preview"
-            value={previewRole ?? ""}
-            onChange={(e) => setPreviewRole((e.target.value || null) as Role | null)}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
-          >
-            <option value="">No role</option>
-            {ROLE_OPTIONS.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABELS[role]}
-              </option>
-            ))}
-          </select>
+        <div className="ml-auto flex items-center gap-3">
+          {user ? (
+            <>
+              <div className="hidden text-right sm:block">
+                <p className="text-sm font-medium leading-tight">{user.loginId}</p>
+                <p className="text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</p>
+              </div>
+              <Link
+                to="/change-password"
+                className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline"
+              >
+                Change password
+              </Link>
+              <Button variant="outline" size="sm" onClick={handleLogout}>
+                <LogOut className="size-4" />
+                <span className="hidden sm:inline">Sign out</span>
+              </Button>
+            </>
+          ) : (
+            <Link to="/login" className="text-sm font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+          )}
         </div>
       </header>
 
       <div className="flex flex-1">
-        <aside className="hidden w-60 shrink-0 border-r bg-card p-3 md:block">
-          <SidebarContent />
-        </aside>
+        {user ? (
+          <aside className="hidden w-60 shrink-0 border-r bg-card p-3 md:block">
+            <SidebarContent />
+          </aside>
+        ) : null}
 
-        {mobileOpen ? (
+        {user && mobileOpen ? (
           <div className="fixed inset-0 z-20 md:hidden" role="dialog" aria-modal="true">
             <div
               className="absolute inset-0 bg-black/40"

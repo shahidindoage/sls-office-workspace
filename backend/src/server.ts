@@ -5,6 +5,8 @@ import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { errorHandler } from "./middleware/error.js";
 import { healthRouter } from "./modules/health/health.routes.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { usersRouter } from "./modules/users/users.routes.js";
 
 export const API_BASE = "/api/v1";
 
@@ -30,6 +32,8 @@ export function createApp(): Express {
   app.use(express.json({ limit: "1mb" }));
 
   app.use(API_BASE, healthRouter);
+  app.use(API_BASE, authRouter);
+  app.use(API_BASE, usersRouter);
 
   // 404 for unknown API routes
   app.use((_req: Request, res: Response) => {

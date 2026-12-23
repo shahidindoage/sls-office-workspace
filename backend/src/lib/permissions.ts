@@ -24,6 +24,10 @@ export const PERMISSIONS = {
   // System
   "health:read": "PUBLIC",
 
+  // Auth & users (Module 1.1)
+  "user:read": PARTNER_AND_HR,
+  "user:manage": PARTNER_AND_HR,
+
   // Planned actions (used by later modules — declared now so callers compile against one map)
   "audit:read": PARTNER_AND_HR,
   "audit:read-finance": PARTNER_ONLY,
@@ -34,7 +38,6 @@ export const PERMISSIONS = {
   "client:read": ALL_STAFF,
   "client:write": ["PARTNER", "MANAGER_TL", "HR_ADMIN"],
   "invoice:approve": PARTNER_ONLY,
-  "user:manage": PARTNER_AND_HR,
   "portal:access": CLIENT_USERS,
 } as const satisfies Record<string, readonly Role[] | "PUBLIC">;
 
@@ -42,8 +45,11 @@ export type Action = keyof typeof PERMISSIONS;
 
 export interface AuthUser {
   id: string;
+  loginId: string;
+  email: string;
   role: Role;
   userType: "STAFF" | "CLIENT";
+  mustChangePassword: boolean;
   staffId?: string;
   clientIds?: string[];
 }
