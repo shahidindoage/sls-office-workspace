@@ -2,7 +2,8 @@ import "dotenv/config";
 import argon2 from "argon2";
 import { env } from "../src/config/env.js";
 import { prisma } from "../src/lib/db.js";
-import { parseDateKey } from "../src/lib/time.js";
+import { formatNumber, nextNumber } from "../src/lib/counters.js";
+import { istDateKey, parseDateKey } from "../src/lib/time.js";
 
 const defaultSettings: Record<string, unknown> = {
   "office.working_hours": { start: "09:30", end: "18:30", timezone: env.APP_TIMEZONE },
@@ -147,6 +148,203 @@ const seedServices = [
   { code: "PAYROLL", name: "Payroll", frequency: "MONTHLY" },
 ] as const;
 
+// --- Module 1.3: sample clients ---------------------------------------------------------
+// PANs, GSTINs, TANs and CINs below are synthetic but in valid format, so the validators can be tried on them.
+
+type EntityType = "COMPANY" | "LLP" | "PARTNERSHIP" | "PROPRIETOR";
+
+interface SeedClient {
+  legalName: string;
+  tradeName?: string;
+  entityType: EntityType;
+  /** Builds the synthetic PAN, GSTIN, TAN and CIN. */
+  n: number;
+  gstState: string;
+  state: string;
+  city: string;
+  /** Login ids of the assigned TL and default TM (the partner is always `partner`). */
+  tl: string;
+  tm: string;
+  services: string[];
+  startPeriod: string;
+  contacts: { name: string; designation: string; main?: boolean }[];
+  people: { name: string; role: "DIRECTOR" | "PARTNER" | "SHAREHOLDER"; pct?: number }[];
+  status?: "ARCHIVED";
+}
+
+const contact = (name: string, designation: string, main = true) => ({ name, designation, main });
+const person = (name: string, role: "DIRECTOR" | "PARTNER" | "SHAREHOLDER", pct?: number) => ({ name, role, pct });
+
+const sampleClients: SeedClient[] = [
+  {
+    legalName: "Sunrise Textiles Private Limited", tradeName: "Sunrise Textiles", entityType: "COMPANY",
+    n: 1, gstState: "27", state: "Maharashtra", city: "Mumbai", tl: "manager", tm: "member",
+    services: ["GST", "TDS", "ACCOUNTS", "STAT_AUDIT"], startPeriod: "2026-04",
+    contacts: [contact("Anil Deshmukh", "Chief Financial Officer"), contact("Kavita Rao", "Accounts Manager", false)],
+    people: [person("Rohan Deshmukh", "DIRECTOR", 60), person("Sunita Deshmukh", "DIRECTOR", 40)],
+  },
+  {
+    legalName: "GreenLeaf Organic Foods LLP", tradeName: "GreenLeaf", entityType: "LLP",
+    n: 2, gstState: "29", state: "Karnataka", city: "Bengaluru", tl: "manager2", tm: "member4",
+    services: ["ACCOUNTS", "PAYROLL", "STAT_AUDIT", "BS_PL"], startPeriod: "FY2026-27",
+    contacts: [contact("Naveen Hegde", "Managing Partner")],
+    people: [person("Naveen Hegde", "PARTNER", 50), person("Lakshmi Hegde", "PARTNER", 50)],
+  },
+  {
+    legalName: "Mehta Brothers Trading", entityType: "PARTNERSHIP",
+    n: 3, gstState: "24", state: "Gujarat", city: "Ahmedabad", tl: "manager", tm: "member2",
+    services: ["GST", "TDS", "ITR"], startPeriod: "2026-04",
+    contacts: [contact("Haresh Mehta", "Partner"), contact("Jignesh Mehta", "Partner", false)],
+    people: [person("Haresh Mehta", "PARTNER", 50), person("Jignesh Mehta", "PARTNER", 50)],
+  },
+  {
+    legalName: "BlueWave Technologies Private Limited", entityType: "COMPANY",
+    n: 4, gstState: "27", state: "Maharashtra", city: "Pune", tl: "manager2", tm: "member5",
+    services: ["ACCOUNTS", "ROC", "IT_AUDIT", "PAYROLL"], startPeriod: "FY2026-27",
+    contacts: [contact("Farah Khan", "Finance Head")],
+    people: [person("Aditya Kulkarni", "DIRECTOR", 55), person("Farah Khan", "DIRECTOR", 20), person("Neha Kulkarni", "SHAREHOLDER", 25)],
+  },
+  {
+    legalName: "Shree Ganesh Sweets", tradeName: "Shree Ganesh Sweets", entityType: "PROPRIETOR",
+    n: 5, gstState: "07", state: "Delhi", city: "New Delhi", tl: "manager", tm: "member3",
+    services: ["GST", "ACCOUNTS", "ITR"], startPeriod: "2026-04",
+    contacts: [contact("Ganesh Sharma", "Proprietor")],
+    people: [person("Ganesh Sharma", "SHAREHOLDER", 100)],
+  },
+  {
+    legalName: "Riverstone Infra Private Limited", entityType: "COMPANY",
+    n: 6, gstState: "36", state: "Telangana", city: "Hyderabad", tl: "manager2", tm: "member4",
+    services: ["STAT_AUDIT", "BS_PL", "CASH_FLOW", "ROC"], startPeriod: "FY2026-27",
+    contacts: [contact("Prasad Reddy", "Director (Finance)")],
+    people: [person("Prasad Reddy", "DIRECTOR", 70), person("Anitha Reddy", "DIRECTOR", 30)],
+  },
+  {
+    legalName: "Ananya Fashion Studio", tradeName: "Ananya Fashion", entityType: "PROPRIETOR",
+    n: 7, gstState: "33", state: "Tamil Nadu", city: "Chennai", tl: "manager", tm: "member2",
+    services: ["GST", "ITR"], startPeriod: "2026-04",
+    contacts: [contact("Ananya Iyer", "Proprietor")],
+    people: [person("Ananya Iyer", "SHAREHOLDER", 100)],
+  },
+  {
+    legalName: "VitalCare Hospitals Private Limited", entityType: "COMPANY",
+    n: 8, gstState: "29", state: "Karnataka", city: "Mysuru", tl: "manager2", tm: "member5",
+    services: ["PAYROLL", "TDS", "STAT_AUDIT", "ACCOUNTS"], startPeriod: "FY2026-27",
+    contacts: [contact("Dr. Sanjay Pai", "Managing Director"), contact("Rekha S.", "HR Manager", false)],
+    people: [person("Dr. Sanjay Pai", "DIRECTOR", 65), person("Vasanth Pai", "DIRECTOR", 35)],
+  },
+  {
+    legalName: "Nimbus Learning Solutions Private Limited", entityType: "COMPANY",
+    n: 9, gstState: "27", state: "Maharashtra", city: "Navi Mumbai", tl: "manager", tm: "member",
+    services: ["ROC", "GST", "TDS"], startPeriod: "2026-04",
+    contacts: [contact("Siddharth Joshi", "CEO")],
+    people: [person("Siddharth Joshi", "DIRECTOR", 80), person("Meera Joshi", "SHAREHOLDER", 20)],
+  },
+  {
+    legalName: "Hari Om Logistics", entityType: "PARTNERSHIP",
+    n: 10, gstState: "24", state: "Gujarat", city: "Surat", tl: "manager2", tm: "member4",
+    services: ["ACCOUNTS", "IT_AUDIT"], startPeriod: "FY2026-27",
+    contacts: [contact("Bharat Patel", "Partner")],
+    people: [person("Bharat Patel", "PARTNER", 60), person("Mukesh Patel", "PARTNER", 40)],
+  },
+  {
+    legalName: "Silverline Jewellers LLP", tradeName: "Silverline", entityType: "LLP",
+    n: 11, gstState: "07", state: "Delhi", city: "New Delhi", tl: "manager", tm: "member3",
+    services: ["GST", "ITR", "BS_PL"], startPeriod: "2026-04",
+    contacts: [contact("Rajesh Agarwal", "Designated Partner")],
+    people: [person("Rajesh Agarwal", "PARTNER", 75), person("Pooja Agarwal", "PARTNER", 25)],
+  },
+  {
+    // A client that has left: archived and kept for history.
+    legalName: "Coastal Marine Industries Private Limited", entityType: "COMPANY",
+    n: 12, gstState: "33", state: "Tamil Nadu", city: "Chennai", tl: "manager2", tm: "member5",
+    services: ["STAT_AUDIT", "ROC"], startPeriod: "FY2024-25",
+    contacts: [contact("Vijay Kumar", "Director")],
+    people: [person("Vijay Kumar", "DIRECTOR", 100)],
+    status: "ARCHIVED",
+  },
+];
+
+const syntheticPan = (n: number) => `ZZZCP${String(n).padStart(4, "0")}K`;
+const syntheticGstin = (state: string, n: number) => `${state}${syntheticPan(n)}1ZA`;
+const syntheticTan = (n: number) => `ZZZZ${String(10000 + n)}A`;
+const syntheticCin = (n: number) => `U${String(10000 + n)}MH2012PTC${String(900000 + n)}`;
+const syntheticLlpin = (n: number) => String(1000200 + n);
+
+const emailFor = (client: SeedClient, name: string) => {
+  const who = name.toLowerCase().replace(/[^a-z ]/g, "").trim().split(/\s+/).join(".");
+  return `${who}@${client.legalName.toLowerCase().split(" ")[0]}.example.com`;
+};
+
+async function seedClients(staffIdByLogin: Map<string, string>): Promise<number> {
+  const year = Number(istDateKey().slice(0, 4));
+  let created = 0;
+
+  for (const client of sampleClients) {
+    // A client that already exists is left alone, so your edits and archives survive a re-seed.
+    const existing = await prisma.client.findFirst({ where: { legalName: client.legalName }, select: { id: true } });
+    if (existing) continue;
+
+    await prisma.$transaction(async (tx) => {
+      // The client code comes from the counters table, exactly as it does in the app.
+      const number = await nextNumber(tx, "CLT", year);
+      await tx.client.create({
+        data: {
+          clientCode: formatNumber("CLT", year, number),
+          legalName: client.legalName,
+          tradeName: client.tradeName ?? null,
+          entityType: client.entityType,
+          pan: syntheticPan(client.n),
+          tan: syntheticTan(client.n),
+          cinLlpin:
+            client.entityType === "COMPANY"
+              ? syntheticCin(client.n)
+              : client.entityType === "LLP"
+                ? syntheticLlpin(client.n)
+                : null,
+          status: client.status ?? "ACTIVE",
+          archivedAt: client.status === "ARCHIVED" ? new Date() : null,
+          partnerStaffId: staffIdByLogin.get("partner") ?? null,
+          tlStaffId: staffIdByLogin.get(client.tl) ?? null,
+          defaultTmStaffId: staffIdByLogin.get(client.tm) ?? null,
+          addressLine1: `${client.n * 7}, ${client.city} Main Road`,
+          city: client.city,
+          state: client.state,
+          pincode: String(400000 + client.n),
+          startPeriod: client.startPeriod,
+          registrations: {
+            create: [
+              { type: "GST", number: syntheticGstin(client.gstState, client.n), state: client.state },
+              { type: "TAN", number: syntheticTan(client.n) },
+            ],
+          },
+          contacts: {
+            create: client.contacts.map((item) => ({
+              name: item.name,
+              designation: item.designation,
+              email: emailFor(client, item.name),
+              phone: `+91 98${String(10000000 + client.n * 137)}`,
+              isMain: item.main ?? false,
+            })),
+          },
+          people: {
+            create: client.people.map((item) => ({
+              name: item.name,
+              role: item.role,
+              shareholdingPct: item.pct ?? null,
+              panDin: item.role === "DIRECTOR" ? `00${String(100000 + client.n * 10)}` : null,
+            })),
+          },
+          services: {
+            create: client.services.map((code) => ({ serviceCode: code, startPeriod: client.startPeriod })),
+          },
+        },
+      });
+    });
+    created++;
+  }
+  return created;
+}
+
 // --- Client logins (Module 1.1) — clients have no staff record --------------------------
 
 const seedClientUsers = [
@@ -251,6 +449,9 @@ async function main(): Promise<void> {
     }
   }
 
+  // Sample clients (Module 1.3)
+  const clientsCreated = await seedClients(staffIdByLogin);
+
   // Client logins
   for (const user of seedClientUsers) {
     await prisma.user.upsert({
@@ -262,6 +463,11 @@ async function main(): Promise<void> {
 
   console.log("");
   console.log(`Seeded ${seedTeams.length} teams, ${seedStaff.length} staff, ${seedServices.length} services.`);
+  console.log(
+    clientsCreated > 0
+      ? `Seeded ${clientsCreated} sample clients (${sampleClients.length} in total are defined).`
+      : "Sample clients already present — left as they are.",
+  );
   console.log(`Dev password for all logins: ${DEV_PASSWORD}`);
   for (const member of seedStaff) {
     const team = member.team ? ` team=${member.team}` : "";

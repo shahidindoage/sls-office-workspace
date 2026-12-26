@@ -74,6 +74,7 @@ model User {
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
   staff               Staff?
+  clientMaps          ClientUserMap[]
 
   @@index([role])
   @@index([userType])
@@ -179,11 +180,14 @@ model Staff {
   updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdBy    String?     @map("created_by") @db.Uuid
 
-  user       User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
-  team       Team?   @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
-  tl         Staff?  @relation("StaffReportsTo", fields: [tlStaffId], references: [id], onDelete: Restrict)
-  reports    Staff[] @relation("StaffReportsTo")
-  leadsTeams Team[]  @relation("TeamLead")
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  team               Team?    @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
+  tl                 Staff?   @relation("StaffReportsTo", fields: [tlStaffId], references: [id], onDelete: Restrict)
+  reports            Staff[]  @relation("StaffReportsTo")
+  leadsTeams         Team[]   @relation("TeamLead")
+  clientsAsPartner   Client[] @relation("ClientPartner")
+  clientsAsTl        Client[] @relation("ClientTl")
+  clientsAsDefaultTm Client[] @relation("ClientDefaultTm")
 
   @@index([teamId])
   @@index([tlStaffId])
@@ -233,4 +237,190 @@ model Holiday {
 
   @@index([date])
   @@map("holidays")
+}
+
+// ---------------------------------------------------------------------------
+// Module 1.3 — Client Management
+// ---------------------------------------------------------------------------
+
+enum ClientEntityType {
+  COMPANY
+  LLP
+  PARTNERSHIP
+  PROPRIETOR
+  TRUST
+  INDIVIDUAL
+  OTHER
+
+  @@map("client_entity_type")
+}
+
+enum ClientStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("client_status")
+}
+
+enum ClientRegistrationType {
+  GST
+  TAN
+  PF
+  ESI
+  OTHER
+
+  @@map("client_registration_type")
+}
+
+enum ClientPersonRole {
+  DIRECTOR
+  PARTNER
+  SHAREHOLDER
+
+  @@map("client_person_role")
+}
+
+enum ClientUserAccess {
+  MAIN
+  REP
+
+  @@map("client_user_access")
+}
+
+model Client {
+  id               String           @id @default(uuid()) @db.Uuid
+  clientCode       String           @unique @map("client_code")
+  legalName        String           @map("legal_name")
+  tradeName        String?          @map("trade_name")
+  entityType       ClientEntityType @map("entity_type")
+  pan              String?
+  tan              String?
+  cinLlpin         String?          @map("cin_llpin")
+  status           ClientStatus     @default(ACTIVE)
+  partnerStaffId   String?          @map("partner_staff_id") @db.Uuid
+  tlStaffId        String?          @map("tl_staff_id") @db.Uuid
+  defaultTmStaffId String?          @map("default_tm_staff_id") @db.Uuid
+  addressLine1     String?          @map("address_line1")
+  addressLine2     String?          @map("address_line2")
+  city             String?
+  state            String?
+  pincode          String?
+  // First period SLS works on for this client, e.g. "2026-04" or "FY2026-27".
+  startPeriod      String?          @map("start_period")
+  archivedAt       DateTime?        @map("archived_at") @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy        String?          @map("created_by") @db.Uuid
+
+  partner       Staff?               @relation("ClientPartner", fields: [partnerStaffId], references: [id], onDelete: Restrict)
+  tl            Staff?               @relation("ClientTl", fields: [tlStaffId], references: [id], onDelete: Restrict)
+  defaultTm     Staff?               @relation("ClientDefaultTm", fields: [defaultTmStaffId], references: [id], onDelete: Restrict)
+  registrations ClientRegistration[]
+  contacts      ClientContact[]
+  people        ClientPerson[]
+  services      ClientService[]
+  userMaps      ClientUserMap[]
+
+  @@index([status])
+  @@index([pan])
+  @@index([partnerStaffId])
+  @@index([tlStaffId])
+  @@index([defaultTmStaffId])
+  @@map("clients")
+}
+
+model ClientRegistration {
+  id        String                 @id @default(uuid()) @db.Uuid
+  clientId  String                 @map("client_id") @db.Uuid
+  type      ClientRegistrationType
+  // e.g. the GSTIN, TAN, PF or ESI number.
+  number    String
+  state     String?
+  address   String?
+  isActive  Boolean                @default(true) @map("is_active")
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy String?                @map("created_by") @db.Uuid
+  deletedAt DateTime?              @map("deleted_at") @db.Timestamptz(6)
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([type, number])
+  @@map("client_registrations")
+}
+
+model ClientContact {
+  id          String    @id @default(uuid()) @db.Uuid
+  clientId    String    @map("client_id") @db.Uuid
+  name        String
+  email       String?
+  phone       String?
+  designation String?
+  isMain      Boolean   @default(false) @map("is_main")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_contacts")
+}
+
+model ClientPerson {
+  id              String           @id @default(uuid()) @db.Uuid
+  clientId        String           @map("client_id") @db.Uuid
+  name            String
+  // PAN or DIN, stored as given (upper-cased).
+  panDin          String?          @map("pan_din")
+  role            ClientPersonRole
+  shareholdingPct Decimal?         @map("shareholding_pct") @db.Decimal(5, 2)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?          @map("created_by") @db.Uuid
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_people")
+}
+
+model ClientService {
+  id          String    @id @default(uuid()) @db.Uuid
+  clientId    String    @map("client_id") @db.Uuid
+  // The service code from the catalog (`services.code`), stored by value.
+  serviceCode String    @map("service_code")
+  startPeriod String?   @map("start_period")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([serviceCode])
+  @@map("client_services")
+}
+
+// Which client portal login can see which company. Filled from Phase 2 (Module 2.4).
+model ClientUserMap {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  clientId  String           @map("client_id") @db.Uuid
+  access    ClientUserAccess
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy String?          @map("created_by") @db.Uuid
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([clientId])
+  @@map("client_user_map")
 }

@@ -82,3 +82,11 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* A strip that scrolls sideways on phones without showing its scrollbar (tab bars). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

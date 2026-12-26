@@ -14,6 +14,10 @@ import { StaffFormPage } from "@/modules/staff/pages/StaffFormPage";
 import { TeamsPage } from "@/modules/teams/pages/TeamsPage";
 import { ServicesPage } from "@/modules/services/pages/ServicesPage";
 import { OfficeSettingsPage } from "@/modules/settings/pages/OfficeSettingsPage";
+import { ClientsPage } from "@/modules/clients/pages/ClientsPage";
+import { ClientFormPage } from "@/modules/clients/pages/ClientFormPage";
+import { ClientDetailPage } from "@/modules/clients/pages/ClientDetailPage";
+import { CLIENT_WRITER_ROLES } from "@/modules/clients/api";
 
 export interface AppRoute {
   path: string;
@@ -113,6 +117,32 @@ export const appRoutes: AppRoute[] = [
       <RequireRole roles={HR_AND_PARTNER}>
         <OfficeSettingsPage />
       </RequireRole>
+    ),
+  },
+  // Module 1.3 — Clients. Everyone signed in reads within their scope (the server hides the rest);
+  // Partner, Manager (TL) and HR & Admin add and change clients.
+  {
+    path: "/clients",
+    element: (
+      <RequireAuth>
+        <ClientsPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/clients/new",
+    element: (
+      <RequireRole roles={CLIENT_WRITER_ROLES}>
+        <ClientFormPage />
+      </RequireRole>
+    ),
+  },
+  {
+    path: "/clients/:id",
+    element: (
+      <RequireAuth>
+        <ClientDetailPage />
+      </RequireAuth>
     ),
   },
   { path: "*", element: <NotFoundPage /> },
