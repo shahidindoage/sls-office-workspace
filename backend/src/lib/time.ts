@@ -47,3 +47,13 @@ export function istDayStartUtc(dateKey: string): Date {
   // 00:00 IST = previous day 18:30 UTC
   return new Date(Date.UTC(y, m - 1, d, 0, 0, 0) - 5.5 * 60 * 60 * 1000);
 }
+
+/** A `date` column (no time zone) read back from the database as a "YYYY-MM-DD" string. */
+export function dateKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** A "YYYY-MM-DD" string as the Date to store in a `date` column (UTC midnight, so it reads back unchanged). */
+export function parseDateKey(key: string): Date {
+  return new Date(`${key}T00:00:00Z`);
+}

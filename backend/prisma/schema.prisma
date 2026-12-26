@@ -38,6 +38,22 @@ enum AuditScope {
   @@map("audit_scope")
 }
 
+enum StaffStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("staff_status")
+}
+
+enum ServiceFrequency {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  ADHOC
+
+  @@map("service_frequency")
+}
+
 model User {
   id                 String    @id @default(uuid()) @db.Uuid
   userType           UserType  @map("user_type")
@@ -57,6 +73,7 @@ model User {
 
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
+  staff               Staff?
 
   @@index([role])
   @@index([userType])
@@ -64,17 +81,17 @@ model User {
 }
 
 model Session {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  tokenHash String    @unique @map("token_hash")
-  ip        String?
-  userAgent String?   @map("user_agent")
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  ip         String?
+  userAgent  String?   @map("user_agent")
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
   lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  createdBy String?   @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -139,4 +156,81 @@ model AppSetting {
   createdBy String?  @map("created_by") @db.Uuid
 
   @@map("app_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Module 1.2 — Staff & Masters (basic)
+// ---------------------------------------------------------------------------
+
+model Staff {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String?     @unique @map("user_id") @db.Uuid
+  employeeCode String?     @unique @map("employee_code")
+  fullName     String      @map("full_name")
+  email        String
+  phone        String?
+  role         Role
+  teamId       String?     @map("team_id") @db.Uuid
+  tlStaffId    String?     @map("tl_staff_id") @db.Uuid
+  skills       String[]    @default([])
+  status       StaffStatus @default(ACTIVE)
+  joinedOn     DateTime?   @map("joined_on") @db.Date
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy    String?     @map("created_by") @db.Uuid
+
+  user       User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  team       Team?   @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
+  tl         Staff?  @relation("StaffReportsTo", fields: [tlStaffId], references: [id], onDelete: Restrict)
+  reports    Staff[] @relation("StaffReportsTo")
+  leadsTeams Team[]  @relation("TeamLead")
+
+  @@index([teamId])
+  @@index([tlStaffId])
+  @@index([role])
+  @@index([status])
+  @@map("staff")
+}
+
+model Team {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  tlStaffId String?   @map("tl_staff_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tl      Staff?  @relation("TeamLead", fields: [tlStaffId], references: [id], onDelete: Restrict)
+  members Staff[] @relation("TeamMembers")
+
+  @@index([tlStaffId])
+  @@map("teams")
+}
+
+model Service {
+  id        String           @id @default(uuid()) @db.Uuid
+  code      String
+  name      String
+  frequency ServiceFrequency
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy String?          @map("created_by") @db.Uuid
+  deletedAt DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([code])
+  @@map("services")
+}
+
+model Holiday {
+  id        String    @id @default(uuid()) @db.Uuid
+  date      DateTime  @db.Date
+  name      String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([date])
+  @@map("holidays")
 }

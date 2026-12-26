@@ -14,6 +14,33 @@ export class ApiError extends Error {
   }
 }
 
+/** `{ meta }` returned by paginated lists (page size defaults to 25 on the server). */
+export interface PageMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+/** Query string for a params object; skips undefined, null and empty-string values. */
+export function toQuery(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    search.set(key, String(value));
+  }
+  const query = search.toString();
+  return query ? `?${query}` : "";
+}
+
+/** Message for an API error, with the server's field errors appended when it sent any. */
+export function apiErrorText(err: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (!(err instanceof ApiError)) return fallback;
+  const details = err.details as { fieldErrors?: Record<string, string[]>; formErrors?: string[] } | undefined;
+  const extra = [...(details?.formErrors ?? []), ...Object.values(details?.fieldErrors ?? {}).flat()];
+  return extra.length > 0 ? `${err.message} — ${extra.join(" ")}` : err.message;
+}
+
 interface ApiEnvelope<T> {
   data: T;
   meta?: Record<string, unknown>;

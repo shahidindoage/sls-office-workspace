@@ -7,6 +7,11 @@ import { errorHandler } from "./middleware/error.js";
 import { healthRouter } from "./modules/health/health.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
+import { staffRouter } from "./modules/staff/staff.routes.js";
+import { teamsRouter } from "./modules/teams/teams.routes.js";
+import { servicesRouter } from "./modules/services/services.routes.js";
+import { holidaysRouter } from "./modules/holidays/holidays.routes.js";
+import { settingsRouter } from "./modules/settings/settings.routes.js";
 
 export const API_BASE = "/api/v1";
 
@@ -34,6 +39,11 @@ export function createApp(): Express {
   app.use(API_BASE, healthRouter);
   app.use(API_BASE, authRouter);
   app.use(API_BASE, usersRouter);
+  app.use(API_BASE, staffRouter);
+  app.use(API_BASE, teamsRouter);
+  app.use(API_BASE, servicesRouter);
+  app.use(API_BASE, holidaysRouter);
+  app.use(API_BASE, settingsRouter);
 
   // 404 for unknown API routes
   app.use((_req: Request, res: Response) => {

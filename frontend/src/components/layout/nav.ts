@@ -6,10 +6,12 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  ListChecks,
   Repeat,
   Settings,
   ShieldCheck,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/auth";
@@ -51,8 +53,17 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "People",
     items: [
-      { label: "Staff", to: "/staff", icon: Users, roles: ["PARTNER", "HR_ADMIN", "MANAGER_TL"] },
+      // Module 1.2: everyone sees the directory; Team Members get names only.
+      { label: "Staff", to: "/staff", icon: Users, roles: STAFF },
+      { label: "Teams", to: "/teams", icon: UsersRound, roles: STAFF },
       { label: "HR & Leave", to: "/hr", icon: Users, roles: ["PARTNER", "HR_ADMIN", "MANAGER_TL"] },
+    ],
+  },
+  {
+    title: "Masters",
+    items: [
+      { label: "Services", to: "/services", icon: ListChecks, roles: STAFF },
+      { label: "Settings", to: "/settings", icon: Settings, roles: ["PARTNER", "HR_ADMIN"] },
     ],
   },
   {
@@ -61,7 +72,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Reports", to: "/reports", icon: BarChart3, roles: ["PARTNER", "MANAGER_TL", "HR_ADMIN"] },
       { label: "Finance", to: "/finance", icon: BarChart3, roles: ["PARTNER"] },
       { label: "Audit Log", to: "/audit", icon: ShieldCheck, roles: ["PARTNER", "HR_ADMIN"] },
-      { label: "Settings", to: "/settings", icon: Settings, roles: ["PARTNER", "HR_ADMIN"] },
     ],
   },
 ];

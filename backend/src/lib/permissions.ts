@@ -28,6 +28,18 @@ export const PERMISSIONS = {
   "user:read": PARTNER_AND_HR,
   "user:manage": PARTNER_AND_HR,
 
+  // Staff & Masters (Module 1.2) — all staff read, only HR & Admin and Partner write
+  "staff:read": ALL_STAFF,
+  "staff:manage": PARTNER_AND_HR,
+  "team:read": ALL_STAFF,
+  "team:manage": PARTNER_AND_HR,
+  "service:read": ALL_STAFF,
+  "service:manage": PARTNER_AND_HR,
+  "holiday:read": ALL_STAFF,
+  "holiday:manage": PARTNER_AND_HR,
+  "settings:read": ALL_STAFF,
+  "settings:manage": PARTNER_AND_HR,
+
   // Planned actions (used by later modules — declared now so callers compile against one map)
   "audit:read": PARTNER_AND_HR,
   "audit:read-finance": PARTNER_ONLY,

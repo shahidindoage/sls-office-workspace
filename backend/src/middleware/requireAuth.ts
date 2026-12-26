@@ -41,6 +41,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
           userType: true,
           isActive: true,
           mustChangePassword: true,
+          staff: { select: { id: true } },
         },
       },
     },
@@ -80,6 +81,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     role: session.user.role,
     userType: session.user.userType,
     mustChangePassword: session.user.mustChangePassword,
+    staffId: session.user.staff?.id,
   };
 
   res.locals.user = user;
