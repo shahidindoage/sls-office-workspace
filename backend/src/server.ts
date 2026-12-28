@@ -13,6 +13,7 @@ import { servicesRouter } from "./modules/services/services.routes.js";
 import { holidaysRouter } from "./modules/holidays/holidays.routes.js";
 import { settingsRouter } from "./modules/settings/settings.routes.js";
 import { clientsRouter } from "./modules/clients/clients.routes.js";
+import { filesRouter } from "./modules/files/files.routes.js";
 
 export const API_BASE = "/api/v1";
 
@@ -46,6 +47,7 @@ export function createApp(): Express {
   app.use(API_BASE, holidaysRouter);
   app.use(API_BASE, settingsRouter);
   app.use(API_BASE, clientsRouter);
+  app.use(API_BASE, filesRouter);
 
   // 404 for unknown API routes
   app.use((_req: Request, res: Response) => {

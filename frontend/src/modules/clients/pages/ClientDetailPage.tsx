@@ -32,6 +32,7 @@ import { PeopleTab } from "../components/PeopleTab";
 import { RegistrationsTab } from "../components/RegistrationsTab";
 import { ServicesTab } from "../components/ServicesTab";
 import { TeamTab } from "../components/TeamTab";
+import { FilesTab } from "../components/FilesTab";
 import { teamFormToUpdate, type TeamFormValues } from "../components/TeamFields";
 
 const TABS = [
@@ -41,6 +42,7 @@ const TABS = [
   { key: "people", label: "People & shareholding" },
   { key: "services", label: "Services" },
   { key: "team", label: "Team" },
+  { key: "files", label: "Files" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -262,6 +264,8 @@ export function ClientDetailPage() {
           {tab === "contacts" ? <ContactsTab client={client} canEdit={canEdit} /> : null}
           {tab === "people" ? <PeopleTab client={client} canEdit={canEdit} /> : null}
           {tab === "services" ? <ServicesTab client={client} canEdit={canEdit} /> : null}
+
+          {tab === "files" ? <FilesTab clientId={client.id} canEdit={canEdit} /> : null}
 
           {tab === "team" ? (
             <Card>

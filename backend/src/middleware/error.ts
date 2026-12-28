@@ -12,6 +12,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "PAYLOAD_TOO_LARGE"
   | "DB_UNAVAILABLE"
   | "INTERNAL_ERROR";
 

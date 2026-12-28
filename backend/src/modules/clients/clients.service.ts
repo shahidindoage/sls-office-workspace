@@ -262,6 +262,27 @@ async function requireClientInScope(db: Db, id: string, actor: Actor): Promise<C
   return row;
 }
 
+/**
+ * Which of these client ids the actor may see, with each one's status.
+ * Used by other modules (files, later tasks) that attach records to a client.
+ */
+export async function clientsInScope(
+  ids: string[],
+  actor: Actor,
+): Promise<Map<string, { status: ClientStatus }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.client.findMany({
+    where: { id: { in: ids }, ...scopeWhere(actor, await loadStaffScope(actor)) },
+    select: { id: true, status: true },
+  });
+  return new Map(rows.map((row) => [row.id, { status: row.status }]));
+}
+
+/** Prisma filter for "clients this actor may see", for joins from other modules. */
+export async function clientScopeWhere(actor: Actor): Promise<Prisma.ClientWhereInput> {
+  return scopeWhere(actor, await loadStaffScope(actor));
+}
+
 function requireNotArchived(client: { status: ClientStatus }) {
   if (client.status === ClientStatus.ARCHIVED) {
     throw conflict("This client is archived and can no longer be changed");

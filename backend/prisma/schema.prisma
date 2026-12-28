@@ -75,6 +75,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   staff               Staff?
   clientMaps          ClientUserMap[]
+  ownedFiles          File[]               @relation("FileOwner")
+  uploadedVersions    FileVersion[]        @relation("FileVersionUploader")
 
   @@index([role])
   @@index([userType])
@@ -320,6 +322,7 @@ model Client {
   people        ClientPerson[]
   services      ClientService[]
   userMaps      ClientUserMap[]
+  files         File[]
 
   @@index([status])
   @@index([pan])
@@ -423,4 +426,81 @@ model ClientUserMap {
   @@unique([userId, clientId])
   @@index([clientId])
   @@map("client_user_map")
+}
+
+// ---------------------------------------------------------------------------
+// Module 1.4 — Documents & Files
+// ---------------------------------------------------------------------------
+
+enum FileCategory {
+  CLIENT_DOCUMENT // KYC, registrations, documents received from the client (sensitive: downloads audited)
+  WORKING_PAPER
+  DELIVERABLE
+  EVIDENCE
+  OTHER
+
+  @@map("file_category")
+}
+
+model File {
+  id               String       @id @default(uuid()) @db.Uuid
+  title            String
+  category         FileCategory
+  // Set when one of the file's links is a CLIENT link, so client-wide lists are one query.
+  clientId         String?      @map("client_id") @db.Uuid
+  ownerUserId      String       @map("owner_user_id") @db.Uuid
+  currentVersionId String?      @unique @map("current_version_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy        String?      @map("created_by") @db.Uuid
+  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  client         Client?       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  owner          User          @relation("FileOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  currentVersion FileVersion?  @relation("FileCurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
+  versions       FileVersion[] @relation("FileVersions")
+  links          FileLink[]
+
+  @@index([clientId])
+  @@index([ownerUserId])
+  @@map("files")
+}
+
+model FileVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  fileId       String   @map("file_id") @db.Uuid
+  versionNo    Int      @map("version_no")
+  // Random key inside the storage provider; never derived from the file name.
+  storageKey   String   @unique @map("storage_key")
+  originalName String   @map("original_name")
+  mime         String
+  size         Int
+  // SHA-256 of the content, hex.
+  checksum     String
+  uploadedBy   String   @map("uploaded_by") @db.Uuid
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  file        File  @relation("FileVersions", fields: [fileId], references: [id], onDelete: Cascade)
+  uploader    User  @relation("FileVersionUploader", fields: [uploadedBy], references: [id], onDelete: Restrict)
+  currentOf   File? @relation("FileCurrentVersion")
+
+  @@unique([fileId, versionNo])
+  @@map("file_versions")
+}
+
+model FileLink {
+  id         String   @id @default(uuid()) @db.Uuid
+  fileId     String   @map("file_id") @db.Uuid
+  // CLIENT now; TASK / CHECKPOINT / REQUEST / TICKET register their access check as they are built.
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?  @map("created_by") @db.Uuid
+
+  file File @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId, entityType, entityId])
+  @@index([entityType, entityId])
+  @@map("file_links")
 }

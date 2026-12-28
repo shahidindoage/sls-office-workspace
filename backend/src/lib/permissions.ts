@@ -51,6 +51,12 @@ export const PERMISSIONS = {
   "client:write": ["PARTNER", "MANAGER_TL", "HR_ADMIN"],
   "invoice:approve": PARTNER_ONLY,
   "portal:access": CLIENT_USERS,
+  // Documents & Files (Module 1.4)
+  // Access to a given file also needs access to a record it is linked to (files.service).
+  "file:read": ALL_STAFF,
+  "file:upload": ALL_STAFF,
+  // Uploader or Partner only; checked in files.service.
+  "file:delete": ALL_STAFF,
 } as const satisfies Record<string, readonly Role[] | "PUBLIC">;
 
 export type Action = keyof typeof PERMISSIONS;
