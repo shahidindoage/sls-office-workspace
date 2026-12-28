@@ -46,7 +46,7 @@ export const PERMISSIONS = {
   "task:create": ALL_STAFF,
   "task:read": ALL_STAFF,
   "task:approve": PARTNER_ONLY,
-  "task:review": ["MANAGER_TL", "PARTNER"],
+  "task:review": ["MANAGER_TL", "PARTNER", "TEAM_MEMBER"],
   "client:read": ALL_STAFF,
   "client:write": ["PARTNER", "MANAGER_TL", "HR_ADMIN"],
   "invoice:approve": PARTNER_ONLY,

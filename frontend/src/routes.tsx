@@ -18,6 +18,9 @@ import { ClientsPage } from "@/modules/clients/pages/ClientsPage";
 import { ClientFormPage } from "@/modules/clients/pages/ClientFormPage";
 import { ClientDetailPage } from "@/modules/clients/pages/ClientDetailPage";
 import { CLIENT_WRITER_ROLES } from "@/modules/clients/api";
+import { TasksPage } from "@/modules/tasks/pages/TasksPage";
+import { TaskDetailPage } from "@/modules/tasks/pages/TaskDetailPage";
+import { TaskFormPage } from "@/modules/tasks/pages/TaskFormPage";
 
 export interface AppRoute {
   path: string;
@@ -119,7 +122,10 @@ export const appRoutes: AppRoute[] = [
       </RequireRole>
     ),
   },
-  // Module 1.3 — Clients. Everyone signed in reads within their scope (the server hides the rest);
+  // Module 1.5 — To-do Tasks.
+  { path: "/tasks", element: <RequireAuth><TasksPage /></RequireAuth> },
+  { path: "/tasks/new", element: <RequireAuth><TaskFormPage /></RequireAuth> },
+  { path: "/tasks/:id", element: <RequireAuth><TaskDetailPage /></RequireAuth> },
   // Partner, Manager (TL) and HR & Admin add and change clients.
   {
     path: "/clients",

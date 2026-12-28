@@ -2,7 +2,7 @@ import "dotenv/config";
 import argon2 from "argon2";
 import { env } from "../src/config/env.js";
 import { prisma } from "../src/lib/db.js";
-import { formatNumber, nextNumber } from "../src/lib/counters.js";
+import { formatNumber, nextNumber, nextFormattedNumber } from "../src/lib/counters.js";
 import { istDateKey, parseDateKey } from "../src/lib/time.js";
 
 const defaultSettings: Record<string, unknown> = {
@@ -352,6 +352,52 @@ const seedClientUsers = [
   { loginId: "clientrep1", email: "clientrep1@example.com", role: "CLIENT_REP" },
 ] as const;
 
+
+async function seedTasks(staffIdByLogin: Map<string, string>): Promise<number> {
+  const existingCount = await prisma.task.count();
+  if (existingCount > 0) return 0;
+
+  const clientRows = await prisma.client.findMany({
+    where: { status: "ACTIVE" },
+    orderBy: { clientCode: "asc" },
+    take: 6,
+    select: { id: true, legalName: true },
+  });
+  const assignments = [
+    { title: "Prepare GST reconciliation", stage: "IN_PROGRESS" as const, assignee: "member", reviewer: "manager", client: clientRows[0]?.id, priority: "HIGH" as const },
+    { title: "Collect bank statements", stage: "WAITING_FOR_CLIENT" as const, assignee: "member4", reviewer: "manager2", client: clientRows[1]?.id, priority: "MEDIUM" as const },
+    { title: "Review statutory audit working papers", stage: "IN_REVIEW" as const, assignee: "member2", reviewer: "manager", client: clientRows[2]?.id, priority: "URGENT" as const },
+    { title: "Internal office process follow-up", stage: "TODO" as const, assignee: "member5", reviewer: "manager2", client: undefined, priority: "LOW" as const },
+  ];
+  let created = 0;
+  for (const item of assignments) {
+    const assigneeId = staffIdByLogin.get(item.assignee);
+    const reviewerId = staffIdByLogin.get(item.reviewer);
+    if (!assigneeId || !reviewerId) continue;
+    const taskNo = await nextFormattedNumber(prisma, "TSK", new Date().getFullYear());
+    const row = await prisma.task.create({
+      data: {
+        taskNo,
+        title: item.title,
+        clientId: item.client,
+        createdBy: staffIdByLogin.get("partner") ? (await prisma.staff.findUniqueOrThrow({ where: { id: staffIdByLogin.get("partner") }, select: { userId: true } })).userId! : assigneeId,
+        assigneeId,
+        reviewerId,
+        priority: item.priority,
+        source: "INTERNAL",
+        stage: item.stage,
+        targetDate: parseDateKey(istDateKey(new Date(Date.now() + 7 * 86400000))),
+      },
+    });
+    await prisma.taskStageHistory.create({ data: { taskId: row.id, fromStage: null, toStage: "TODO", byUserId: row.createdBy } });
+    if (item.stage !== "TODO") {
+      await prisma.taskStageHistory.create({ data: { taskId: row.id, fromStage: "TODO", toStage: item.stage, byUserId: row.createdBy, reason: "Seeded sample workflow stage" } });
+    }
+    created++;
+  }
+  return created;
+}
+
 async function main(): Promise<void> {
   for (const [key, value] of Object.entries(defaultSettings)) {
     await prisma.appSetting.upsert({
@@ -451,6 +497,7 @@ async function main(): Promise<void> {
 
   // Sample clients (Module 1.3)
   const clientsCreated = await seedClients(staffIdByLogin);
+  const tasksCreated = await seedTasks(staffIdByLogin);
 
   // Client logins
   for (const user of seedClientUsers) {
@@ -463,6 +510,7 @@ async function main(): Promise<void> {
 
   console.log("");
   console.log(`Seeded ${seedTeams.length} teams, ${seedStaff.length} staff, ${seedServices.length} services.`);
+  console.log(tasksCreated > 0 ? `Seeded ${tasksCreated} sample tasks across workflow stages.` : "Tasks already present — left them as they are.");
   console.log(
     clientsCreated > 0
       ? `Seeded ${clientsCreated} sample clients (${sampleClients.length} in total are defined).`

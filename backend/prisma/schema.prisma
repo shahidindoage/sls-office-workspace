@@ -77,6 +77,12 @@ model User {
   clientMaps          ClientUserMap[]
   ownedFiles          File[]               @relation("FileOwner")
   uploadedVersions    FileVersion[]        @relation("FileVersionUploader")
+  createdTasks        Task[]                @relation("TaskCreator")
+  taskComments        TaskComment[]        @relation("TaskCommentAuthor")
+  taskSubmissions     TaskSubmission[]     @relation("TaskSubmissionAuthor")
+  taskDateChanges     TaskDateChange[]     @relation("TaskDateChangeAuthor")
+  taskStageChanges    TaskStageHistory[]  @relation("TaskStageHistoryAuthor")
+  approvedTransfers   TaskTransfer[]       @relation("TaskTransferApprover")
 
   @@index([role])
   @@index([userType])
@@ -190,6 +196,11 @@ model Staff {
   clientsAsPartner   Client[] @relation("ClientPartner")
   clientsAsTl        Client[] @relation("ClientTl")
   clientsAsDefaultTm Client[] @relation("ClientDefaultTm")
+  assignedTasks       Task[]   @relation("TaskAssignee")
+  reviewedTasks       Task[]   @relation("TaskReviewer")
+  partnerTasks        Task[]   @relation("TaskPartner")
+  transfersFrom       TaskTransfer[] @relation("TaskTransferFrom")
+  transfersTo         TaskTransfer[] @relation("TaskTransferTo")
 
   @@index([teamId])
   @@index([tlStaffId])
@@ -323,6 +334,7 @@ model Client {
   services      ClientService[]
   userMaps      ClientUserMap[]
   files         File[]
+  tasks         Task[]
 
   @@index([status])
   @@index([pan])
@@ -460,6 +472,7 @@ model File {
   currentVersion FileVersion?  @relation("FileCurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
   versions       FileVersion[] @relation("FileVersions")
   links          FileLink[]
+  taskDeliveries FileDelivery[] @relation("DeliveryEvidence")
 
   @@index([clientId])
   @@index([ownerUserId])
@@ -503,4 +516,236 @@ model FileLink {
   @@unique([fileId, entityType, entityId])
   @@index([entityType, entityId])
   @@map("file_links")
+}
+
+// ---------------------------------------------------------------------------
+// Module 1.5 — To-do Tasks
+// ---------------------------------------------------------------------------
+
+enum TaskStage {
+  INTAKE
+  AWAITING_ACCEPTANCE
+  TODO
+  IN_PROGRESS
+  WAITING_FOR_CLIENT
+  IN_REVIEW
+  PARTNER_APPROVAL
+  READY_FOR_DELIVERY
+  CLOSED
+
+  @@map("task_stage")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+
+  @@map("task_priority")
+}
+
+enum TaskSource {
+  INTERNAL
+  CLIENT_REQUEST
+
+  @@map("task_source")
+}
+
+enum TaskSubmissionStatus {
+  SUBMITTED
+  ACCEPTED
+  RETURNED
+
+  @@map("task_submission_status")
+}
+
+enum TaskRequirementProvider {
+  CLIENT
+  INTERNAL
+  THIRD_PARTY
+
+  @@map("task_requirement_provider")
+}
+
+enum TaskRequirementStatus {
+  OPEN
+  RECEIVED
+  WAIVED
+
+  @@map("task_requirement_status")
+}
+
+enum TaskTransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ACKNOWLEDGED
+
+  @@map("task_transfer_status")
+}
+
+enum TaskDeliveryType {
+  FILING
+  DELIVERY
+
+  @@map("task_delivery_type")
+}
+
+model Task {
+  id                    String      @id @default(uuid()) @db.Uuid
+  taskNo                String      @unique @map("task_no")
+  title                 String
+  description           String?
+  clientId              String?     @map("client_id") @db.Uuid
+  createdBy             String      @map("created_by") @db.Uuid
+  assigneeId            String      @map("assignee_id") @db.Uuid
+  reviewerId            String?     @map("reviewer_id") @db.Uuid
+  partnerId             String?     @map("partner_id") @db.Uuid
+  stage                 TaskStage   @default(INTAKE)
+  priority              TaskPriority @default(MEDIUM)
+  source                TaskSource  @default(INTERNAL)
+  targetDate            DateTime?   @map("target_date") @db.Date
+  needsPartnerApproval Boolean     @default(false) @map("needs_partner_approval")
+  parentTaskId          String?     @map("parent_task_id") @db.Uuid
+  closedAt              DateTime?   @map("closed_at") @db.Timestamptz(6)
+  reopenCount           Int         @default(0) @map("reopen_count")
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  client      Client? @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  creator     User    @relation("TaskCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  assignee    Staff   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  reviewer    Staff?  @relation("TaskReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  partner     Staff?  @relation("TaskPartner", fields: [partnerId], references: [id], onDelete: Restrict)
+  parent      Task?   @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Restrict)
+  subtasks    Task[]  @relation("TaskSubtasks")
+  history     TaskStageHistory[]
+  comments    TaskComment[]
+  submissions TaskSubmission[]
+  requirements TaskRequirement[]
+  transfers   TaskTransfer[]
+  deliveries  FileDelivery[]
+  dateChanges TaskDateChange[]
+
+  @@index([clientId])
+  @@index([assigneeId, stage])
+  @@index([reviewerId])
+  @@index([partnerId])
+  @@index([stage, targetDate])
+  @@index([parentTaskId])
+  @@map("tasks")
+}
+
+model TaskStageHistory {
+  id        String    @id @default(uuid()) @db.Uuid
+  taskId    String    @map("task_id") @db.Uuid
+  fromStage TaskStage? @map("from_stage")
+  toStage  TaskStage  @map("to_stage")
+  byUserId String    @map("by_user_id") @db.Uuid
+  reason   String?
+  at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  by   User @relation("TaskStageHistoryAuthor", fields: [byUserId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, at])
+  @@map("task_stage_history")
+}
+
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+model TaskSubmission {
+  id          String                @id @default(uuid()) @db.Uuid
+  taskId      String                @map("task_id") @db.Uuid
+  submittedBy String                @map("submitted_by") @db.Uuid
+  note        String?
+  status      TaskSubmissionStatus  @default(SUBMITTED)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  task      Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  submitter User @relation("TaskSubmissionAuthor", fields: [submittedBy], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_submissions")
+}
+
+model TaskRequirement {
+  id           String                  @id @default(uuid()) @db.Uuid
+  taskId       String                  @map("task_id") @db.Uuid
+  description  String
+  provider     TaskRequirementProvider
+  followUpDate DateTime?               @map("follow_up_date") @db.Date
+  status       TaskRequirementStatus    @default(OPEN)
+  createdAt    DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, status])
+  @@map("task_requirements")
+}
+
+model TaskTransfer {
+  id         String              @id @default(uuid()) @db.Uuid
+  taskId     String              @map("task_id") @db.Uuid
+  fromStaffId String             @map("from_staff_id") @db.Uuid
+  toStaffId   String             @map("to_staff_id") @db.Uuid
+  reason     String
+  status     TaskTransferStatus  @default(PENDING)
+  approverId String?             @map("approver_id") @db.Uuid
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  task     Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fromStaff Staff @relation("TaskTransferFrom", fields: [fromStaffId], references: [id], onDelete: Restrict)
+  toStaff   Staff @relation("TaskTransferTo", fields: [toStaffId], references: [id], onDelete: Restrict)
+  approver  User? @relation("TaskTransferApprover", fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, status])
+  @@map("task_transfers")
+}
+
+model FileDelivery {
+  id          String            @id @default(uuid()) @db.Uuid
+  taskId      String            @map("task_id") @db.Uuid
+  type        TaskDeliveryType
+  referenceNo String?           @map("reference_no")
+  fileId      String?           @map("file_id") @db.Uuid
+  deliveredAt DateTime          @default(now()) @map("delivered_at") @db.Timestamptz(6)
+
+  task Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  file File? @relation("DeliveryEvidence", fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([taskId])
+  @@map("task_deliveries")
+}
+
+model TaskDateChange {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  oldDate   DateTime? @map("old_date") @db.Date
+  newDate   DateTime? @map("new_date") @db.Date
+  reason    String
+  byUserId  String   @map("by_user_id") @db.Uuid
+  at        DateTime @default(now()) @db.Timestamptz(6)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  by   User @relation("TaskDateChangeAuthor", fields: [byUserId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, at])
+  @@map("task_date_changes")
 }
