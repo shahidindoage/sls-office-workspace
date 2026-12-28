@@ -1,5 +1,5 @@
 import { Prisma } from "../../generated/prisma/client.js";
-import { ClientRegistrationType, ClientStatus, type Role } from "../../generated/prisma/enums.js";
+import { ClientEntityType, ClientRegistrationType, ClientStatus, type Role } from "../../generated/prisma/enums.js";
 import { writeAudit } from "../../lib/audit.js";
 import { nextFormattedNumber } from "../../lib/counters.js";
 import { prisma } from "../../lib/db.js";
@@ -35,6 +35,7 @@ export interface ClientListQuery extends PageQuery {
   status?: ClientStatus;
   partnerStaffId?: string;
   tlStaffId?: string;
+  entityType?: ClientEntityType;
   /** Service code, e.g. GST. */
   service?: string;
 }
@@ -343,6 +344,7 @@ export async function listClients(query: ClientListQuery, actor: Actor) {
   if (query.status) where.status = query.status;
   if (query.partnerStaffId) where.partnerStaffId = query.partnerStaffId;
   if (query.tlStaffId) where.tlStaffId = query.tlStaffId;
+  if (query.entityType) where.entityType = query.entityType;
   if (query.service) where.services = { some: { serviceCode: query.service, deletedAt: null } };
   if (query.search) {
     const search = { contains: query.search.trim(), mode: "insensitive" } as const;
@@ -370,6 +372,30 @@ export async function listClients(query: ClientListQuery, actor: Actor) {
   ]);
 
   return { items: rows.map(toClient), meta: pageMeta(total, query) };
+}
+
+/** Counts for the Clients page stat cards — caller's scope, ignoring list filters and paging. */
+export async function clientStats(actor: Actor) {
+  const where: Prisma.ClientWhereInput = {
+    ...scopeWhere(actor, await loadStaffScope(actor)),
+  };
+  const [total, active, archived, entityGroups, teamRows] = await Promise.all([
+    prisma.client.count({ where }),
+    prisma.client.count({ where: { ...where, status: ClientStatus.ACTIVE } }),
+    prisma.client.count({ where: { ...where, status: ClientStatus.ARCHIVED } }),
+    prisma.client.groupBy({ by: ["entityType"], where }),
+    prisma.client.findMany({
+      where,
+      select: { partnerStaffId: true, tlStaffId: true, defaultTmStaffId: true },
+    }),
+  ]);
+  const teamIds = new Set<string>();
+  for (const row of teamRows) {
+    if (row.partnerStaffId) teamIds.add(row.partnerStaffId);
+    if (row.tlStaffId) teamIds.add(row.tlStaffId);
+    if (row.defaultTmStaffId) teamIds.add(row.defaultTmStaffId);
+  }
+  return { total, active, archived, entityTypes: entityGroups.length, teamCount: teamIds.size };
 }
 
 export async function getClientById(id: string, actor: Actor): Promise<Client> {

@@ -24,6 +24,9 @@ import {
   type ClientTabProps,
 } from "./ChildPanel";
 
+const slsInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+const slsSelect = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+
 interface PersonFormValues {
   name: string;
   role: PersonRole;
@@ -80,6 +83,7 @@ function PersonForm({ title, initial, submitting, onSave, onCancel }: PersonForm
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Name" htmlFor="person-name">
           <Input
+            className={slsInput}
             id="person-name"
             value={values.name}
             onChange={(event) => set("name", event.target.value)}
@@ -89,6 +93,7 @@ function PersonForm({ title, initial, submitting, onSave, onCancel }: PersonForm
         </Field>
         <Field label="Role" htmlFor="person-role">
           <Select
+            className={slsSelect}
             id="person-role"
             value={values.role}
             onChange={(event) => set("role", event.target.value as PersonRole)}
@@ -106,7 +111,7 @@ function PersonForm({ title, initial, submitting, onSave, onCancel }: PersonForm
             value={values.panDin}
             onChange={(event) => set("panDin", event.target.value.toUpperCase())}
             maxLength={10}
-            className="font-mono uppercase"
+            className={`${slsInput} font-mono uppercase`}
             autoComplete="off"
           />
         </Field>
@@ -120,7 +125,7 @@ function PersonForm({ title, initial, submitting, onSave, onCancel }: PersonForm
             step="0.01"
             value={values.shareholdingPct}
             onChange={(event) => set("shareholdingPct", event.target.value)}
-            className="max-w-40"
+            className={`${slsInput} max-w-40`}
           />
         </Field>
       </div>
@@ -161,7 +166,7 @@ export function PeopleTab({ client, canEdit }: ClientTabProps) {
       ) : null}
 
       {client.people.length === 0 && editing === null ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-[14px] border border-dashed border-border bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
           No people recorded yet.
         </p>
       ) : null}
@@ -191,11 +196,11 @@ export function PeopleTab({ client, canEdit }: ClientTabProps) {
                 ) : undefined
               }
             >
-              <p className="flex flex-wrap items-center gap-2 font-medium">
+              <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold leading-snug">
                 {row.name}
                 <Badge variant="outline">{PERSON_ROLE_LABELS[row.role]}</Badge>
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
                 {[
                   row.panDin ? `PAN / DIN ${row.panDin}` : null,
                   row.shareholdingPct === null ? null : `${row.shareholdingPct}% shareholding`,
@@ -209,7 +214,7 @@ export function PeopleTab({ client, canEdit }: ClientTabProps) {
       </ChildList>
 
       {client.people.length > 0 ? (
-        <p className={`text-sm ${total > 100 ? "text-amber-700" : "text-muted-foreground"}`}>
+        <p className={`text-[13px] ${total > 100 ? "font-medium text-amber-700" : "text-muted-foreground"}`}>
           Total shareholding: {total}%
           {total > 100 ? " — this adds up to more than 100%, please check the figures." : ""}
         </p>

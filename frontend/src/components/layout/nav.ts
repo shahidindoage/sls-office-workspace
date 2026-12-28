@@ -1,15 +1,9 @@
 import {
-  BarChart3,
   Briefcase,
-  CalendarDays,
   CheckSquare,
-  ClipboardList,
-  FileText,
   LayoutDashboard,
   ListChecks,
-  Repeat,
   Settings,
-  ShieldCheck,
   Users,
   UsersRound,
   type LucideIcon,
@@ -37,17 +31,16 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "My Day", to: "/", icon: LayoutDashboard, roles: STAFF },
       { label: "To-do Tasks", to: "/tasks", icon: CheckSquare, roles: STAFF },
-      { label: "Recurring Work", to: "/recurring", icon: Repeat, roles: STAFF },
-      { label: "Reminders", to: "/reminders", icon: CalendarDays, roles: STAFF },
+      // Recurring Work (1.7) and Reminders (2.1) appear here once those pages exist.
+      // Hidden for now so the sidebar never links to a missing page.
     ],
   },
   {
     title: "Clients",
     items: [
       { label: "Clients", to: "/clients", icon: Briefcase, roles: STAFF },
-      { label: "Documents", to: "/documents", icon: FileText, roles: STAFF },
-      { label: "Onboarding", to: "/onboarding", icon: ClipboardList, roles: ["PARTNER", "MANAGER_TL", "HR_ADMIN"] },
-      { label: "Compliance Calendar", to: "/compliance", icon: CalendarDays, roles: STAFF },
+      // Documents (1.4 API exists, no page yet) and Onboarding / Compliance (Phase 2)
+      // appear here once their pages exist.
     ],
   },
   {
@@ -56,7 +49,7 @@ export const NAV_SECTIONS: NavSection[] = [
       // Module 1.2: everyone sees the directory; Team Members get names only.
       { label: "Staff", to: "/staff", icon: Users, roles: STAFF },
       { label: "Teams", to: "/teams", icon: UsersRound, roles: STAFF },
-      { label: "HR & Leave", to: "/hr", icon: Users, roles: ["PARTNER", "HR_ADMIN", "MANAGER_TL"] },
+      // HR & Leave (Phase 3) appears here once built.
     ],
   },
   {
@@ -66,14 +59,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Settings", to: "/settings", icon: Settings, roles: ["PARTNER", "HR_ADMIN"] },
     ],
   },
-  {
-    title: "Insights",
-    items: [
-      { label: "Reports", to: "/reports", icon: BarChart3, roles: ["PARTNER", "MANAGER_TL", "HR_ADMIN"] },
-      { label: "Finance", to: "/finance", icon: BarChart3, roles: ["PARTNER"] },
-      { label: "Audit Log", to: "/audit", icon: ShieldCheck, roles: ["PARTNER", "HR_ADMIN"] },
-    ],
-  },
+  // Insights (Reports / Finance / Audit Log viewer, Modules 1.9 and Phase 4)
+  // appears here once those pages exist — audit rows are already being written.
 ];
 
 export function navForRole(role: Role | null): NavSection[] {

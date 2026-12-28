@@ -49,13 +49,13 @@ export function FileUploader({ entityType = "CLIENT", entityId, onUploaded }: Fi
   };
 
   return (
-    <form className="flex flex-col gap-3 rounded-lg border p-4" onSubmit={submit}>
+    <form className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5" onSubmit={submit}>
       <div>
-        <p className="font-medium">Add a document</p>
-        <p className="text-sm text-muted-foreground">PDF, images, Office files, CSV or ZIP up to the configured limit.</p>
+        <p className="font-serif text-[17px] font-semibold">Add a document</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">PDF, images, Office files, CSV or ZIP up to the configured limit.</p>
       </div>
       <div
-        className="rounded-md border border-dashed p-4 text-center"
+        className="rounded-[10px] border border-dashed border-border bg-secondary/50 px-4 py-5 text-center"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -69,27 +69,27 @@ export function FileUploader({ entityType = "CLIENT", entityId, onUploaded }: Fi
           accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip"
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
-        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
+        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} className="h-9 rounded-[10px] px-4 text-[13px]">
           Choose file
         </Button>
-        <p className="mt-2 truncate text-sm text-muted-foreground">{file?.name ?? "or drag and drop one here"}</p>
+        <p className="mt-2 truncate text-[13px] text-muted-foreground">{file?.name ?? "or drag and drop one here"}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Title" htmlFor="file-title">
-          <Input id="file-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Defaults to file name" />
+          <Input id="file-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Defaults to file name" className="h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card" />
         </Field>
         <Field label="Category" htmlFor="file-category">
-          <select id="file-category" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={category} onChange={(event) => setCategory(event.target.value as FileCategory)}>
+          <select id="file-category" className="h-10 w-full rounded-[10px] border border-border bg-card px-3 text-[13.5px] shadow-none" value={category} onChange={(event) => setCategory(event.target.value as FileCategory)}>
             {CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </Field>
       </div>
       <Field label="Note (optional)" htmlFor="file-note">
-        <Textarea id="file-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={2} />
+        <Textarea id="file-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={2} className="rounded-[10px] border-border bg-secondary/60 px-[13px] py-2 text-[13.5px] shadow-none focus-visible:bg-card" />
       </Field>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={!file || mutation.isPending}>{mutation.isPending ? "Uploading…" : "Upload"}</Button>
+      <div className="flex justify-end border-t border-border pt-3.5">
+        <Button type="submit" disabled={!file || mutation.isPending} className="h-9 rounded-[10px] px-5 text-[13.5px]">{mutation.isPending ? "Uploading…" : "Upload"}</Button>
       </div>
     </form>
   );

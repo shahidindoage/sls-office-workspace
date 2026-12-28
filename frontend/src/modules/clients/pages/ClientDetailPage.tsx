@@ -1,12 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Archive, Briefcase } from "lucide-react";
+import { Archive, ArrowLeft, Briefcase } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ApiError, apiErrorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatIst } from "@/lib/date";
@@ -138,44 +136,58 @@ export function ClientDetailPage() {
   const canEdit = canWrite && active;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col">
       {clientQuery.isPending ? <LoadingState label="Loading client…" /> : null}
 
       {clientQuery.isError ? (
-        <EmptyState
-          icon={Briefcase}
-          title={notFound ? "Client not found" : "Could not load this client"}
-          description={
-            notFound
-              ? "This client may not exist, or it may not be one you work on."
-              : apiErrorText(clientQuery.error)
-          }
-          action={
-            <Link to="/clients" className="text-sm text-primary hover:underline">
-              Back to clients
-            </Link>
-          }
-        />
+        <div className="rounded-[14px] border border-border bg-card p-5">
+          <EmptyState
+            icon={Briefcase}
+            title={notFound ? "Client not found" : "Could not load this client"}
+            description={
+              notFound
+                ? "This client may not exist, or it may not be one you work on."
+                : apiErrorText(clientQuery.error)
+            }
+            action={
+              <Link to="/clients" className="text-sm font-medium text-sls-green hover:underline">
+                Back to clients
+              </Link>
+            }
+          />
+        </div>
       ) : null}
 
       {client ? (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <Link to="/clients" className="text-sm text-primary hover:underline">
-                Back to clients
-              </Link>
-              <h1 className="break-words text-xl font-semibold sm:text-2xl">{client.legalName}</h1>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span className="font-mono">{client.clientCode}</span>
-                <span>· {ENTITY_TYPE_LABELS[client.entityType]}</span>
-                {client.tradeName && client.tradeName !== client.legalName ? (
-                  <span>· {client.tradeName}</span>
-                ) : null}
-                <Badge variant={active ? "success" : "secondary"}>
-                  {active ? "Active" : "Archived"}
-                </Badge>
-              </p>
+          <Link to="/clients" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-3.5" /> Back to clients
+          </Link>
+
+          <div className="flex flex-wrap items-start justify-between gap-4 rounded-[14px] border border-border bg-card px-4 py-4 sm:px-5 sm:py-5">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span aria-hidden="true" className="mt-1.5 hidden h-10 w-[3px] shrink-0 bg-sls-brass sm:block" />
+              <div className="min-w-0">
+                <h1 className="break-words font-serif text-[26px] font-semibold leading-tight tracking-[-0.012em] sm:text-[31px]">{client.legalName}</h1>
+                <p className="mt-[7px] flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-muted-foreground">
+                  <span className="font-mono text-[12.5px] font-medium tracking-[0.02em]">{client.clientCode}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{ENTITY_TYPE_LABELS[client.entityType]}</span>
+                  {client.tradeName && client.tradeName !== client.legalName ? (
+                    <><span aria-hidden="true">·</span><span>{client.tradeName}</span></>
+                  ) : null}
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-[7px] whitespace-nowrap rounded-full px-[11px] py-1 text-xs font-semibold",
+                      active ? "bg-sls-green/10 text-sls-green" : "bg-foreground/[0.06] text-[#7B7668]",
+                    )}
+                  >
+                    <span aria-hidden="true" className={cn("size-1.5 rounded-full", active ? "bg-sls-green" : "bg-[#A39D8F]")} />
+                    {active ? "Active" : "Archived"}
+                  </span>
+                </p>
+              </div>
             </div>
             {canWrite && active ? (
               <Button
@@ -183,6 +195,7 @@ export function ClientDetailPage() {
                 size="sm"
                 disabled={archiveMutation.isPending}
                 onClick={archive}
+                className="h-9 shrink-0 rounded-[10px] px-4 text-[13px]"
               >
                 <Archive className="size-4" />
                 Archive
@@ -191,7 +204,7 @@ export function ClientDetailPage() {
           </div>
 
           {!active ? (
-            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="mt-4 rounded-[10px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[13.5px] text-amber-900">
               This client is archived
               {client.archivedAt ? ` on ${formatIst(client.archivedAt, false)}` : ""}. Its history is
               kept, but nothing can be changed and it cannot get new work.
@@ -199,87 +212,79 @@ export function ClientDetailPage() {
           ) : null}
 
           {notice ? (
-            <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-              {notice}
-            </p>
+            <p className="mt-4 rounded-[10px] border border-sls-green/30 bg-sls-green/10 px-3.5 py-2.5 text-[13.5px] text-secondary-foreground">{notice}</p>
           ) : null}
           {warning ? (
-            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              {warning}
-            </p>
+            <p className="mt-4 rounded-[10px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[13.5px] text-amber-900">{warning}</p>
           ) : null}
           {error && tab !== "overview" ? (
-            <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
+            <p className="mt-4 rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
           ) : null}
 
           <nav
             aria-label="Client sections"
-            className="no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden border-b whitespace-nowrap"
+            className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap"
           >
             {TABS.map((entry) => {
               const count = tabCount(client, entry.key);
+              const selected = tab === entry.key;
               return (
                 <button
                   key={entry.key}
                   type="button"
-                  aria-current={tab === entry.key ? "page" : undefined}
+                  aria-current={selected ? "page" : undefined}
                   onClick={() => setSearchParams(entry.key === "overview" ? {} : { tab: entry.key })}
                   className={cn(
-                    "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-                    tab === entry.key
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors",
+                    selected
+                      ? "bg-sls-green text-primary-foreground"
+                      : "border border-border bg-card text-secondary-foreground hover:border-[#C9C3B2] hover:text-foreground",
                   )}
                 >
                   {entry.label}
-                  {count !== null ? ` (${count})` : ""}
+                  {count !== null ? (
+                    <span className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", selected ? "bg-primary-foreground/20" : "bg-secondary text-muted-foreground")}>
+                      {count}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </nav>
 
-          {tab === "overview" ? (
-            <Card>
-              <CardContent className="p-4 sm:p-6">
-                {canEdit ? (
-                  <ClientForm
-                    key={`${client.updatedAt}-${formKey}`}
-                    initial={clientToForm(client)}
-                    submitting={detailsMutation.isPending}
-                    error={error}
-                    submitLabel="Save changes"
-                    onSubmit={(values) => detailsMutation.mutate(values)}
-                    onCancel={() => setFormKey((key) => key + 1)}
-                  />
-                ) : (
-                  <ClientDetailsView client={client} />
-                )}
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {tab === "registrations" ? <RegistrationsTab client={client} canEdit={canEdit} /> : null}
-          {tab === "contacts" ? <ContactsTab client={client} canEdit={canEdit} /> : null}
-          {tab === "people" ? <PeopleTab client={client} canEdit={canEdit} /> : null}
-          {tab === "services" ? <ServicesTab client={client} canEdit={canEdit} /> : null}
-
-          {tab === "files" ? <FilesTab clientId={client.id} canEdit={canEdit} /> : null}
-
-          {tab === "team" ? (
-            <Card>
-              <CardContent className="p-4 sm:p-6">
-                <TeamTab
-                  key={client.updatedAt}
-                  client={client}
-                  canEdit={canEdit}
-                  saving={teamMutation.isPending}
-                  onSave={(values) => teamMutation.mutate(values)}
+          <div className="mt-4">
+            {tab === "overview" ? (
+              canEdit ? (
+                <ClientForm
+                  key={`${client.updatedAt}-${formKey}`}
+                  initial={clientToForm(client)}
+                  submitting={detailsMutation.isPending}
+                  error={error}
+                  submitLabel="Save changes"
+                  onSubmit={(values) => detailsMutation.mutate(values)}
+                  onCancel={() => setFormKey((key) => key + 1)}
                 />
-              </CardContent>
-            </Card>
-          ) : null}
+              ) : (
+                <ClientDetailsView client={client} />
+              )
+            ) : null}
+
+            {tab === "registrations" ? <RegistrationsTab client={client} canEdit={canEdit} /> : null}
+            {tab === "contacts" ? <ContactsTab client={client} canEdit={canEdit} /> : null}
+            {tab === "people" ? <PeopleTab client={client} canEdit={canEdit} /> : null}
+            {tab === "services" ? <ServicesTab client={client} canEdit={canEdit} /> : null}
+            {tab === "files" ? <FilesTab clientId={client.id} canEdit={canEdit} /> : null}
+
+            {tab === "team" ? (
+              <TeamTab
+                key={client.updatedAt}
+                client={client}
+                canEdit={canEdit}
+                saving={teamMutation.isPending}
+                onSave={(values) => teamMutation.mutate(values)}
+              />
+            ) : null}
+          </div>
         </>
       ) : null}
     </div>

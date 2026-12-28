@@ -90,6 +90,21 @@ export function updateStaff(id: string, input: UpdateStaffInput) {
   );
 }
 
+export interface StaffStats {
+  total: number;
+  active: number;
+  inactive: number;
+  namedTeams: number;
+}
+
+export function getStaffStats() {
+  return apiFetch<StaffStats>("/staff/stats");
+}
+
+export function useStaffStats() {
+  return useQuery({ queryKey: ["staff", "stats"] as const, queryFn: getStaffStats });
+}
+
 export function useStaffList(params: StaffListParams) {
   return useQuery({ queryKey: staffKeys.list(params), queryFn: () => listStaff(params) });
 }

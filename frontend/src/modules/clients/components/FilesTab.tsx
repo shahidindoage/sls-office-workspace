@@ -1,4 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { FileList } from "@/modules/files/components/FileList";
 import { FileUploader } from "@/modules/files/components/FileUploader";
 import { useEntityFiles } from "@/modules/files/api";
@@ -15,11 +14,9 @@ export function FilesTab({ clientId, canEdit }: FilesTabProps) {
       {canEdit ? (
         <FileUploader entityId={clientId} onUploaded={() => query.refetch()} />
       ) : null}
-      <Card>
-        <CardContent className="p-4 sm:p-6">
+      <div className="rounded-[14px] border border-border bg-card p-4 sm:p-5">
           <FileList entityType="CLIENT" entityId={clientId} files={query.data ?? []} isLoading={query.isPending} />
-        </CardContent>
-      </Card>
+      </div>
     </div>
   );
 }

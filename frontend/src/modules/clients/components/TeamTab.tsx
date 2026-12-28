@@ -26,25 +26,26 @@ export function TeamTab({ client, canEdit, saving, onSave }: TeamTabProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-4 sm:p-5">
       {canEdit ? (
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+          <p className="font-serif text-[17px] font-semibold">Assigned team</p>
           <TeamFields idPrefix="team-" value={team} onChange={setTeam} current={client} disabled={saving} />
-          <div>
-            <Button type="submit" size="sm" disabled={saving}>
+          <div className="flex items-center justify-end border-t border-border pt-4">
+            <Button type="submit" size="sm" disabled={saving} className="h-10 rounded-[10px] px-5 text-[13.5px]">
               {saving ? "Saving…" : "Save team"}
             </Button>
           </div>
         </form>
       ) : (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
           <Detail label="Partner" value={client.partnerName} />
           <Detail label="Manager (TL)" value={client.tlName} />
           <Detail label="Default Team Member" value={client.defaultTmName} />
         </dl>
       )}
 
-      <dl className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-border pt-4 sm:grid-cols-3">
         <Detail label="Client since" value={formatIst(client.createdAt, false)} />
         {client.archivedAt ? <Detail label="Archived on" value={formatIst(client.archivedAt, false)} /> : null}
       </dl>

@@ -100,6 +100,16 @@ staffRouter.get(
 );
 
 staffRouter.get(
+  "/staff/stats",
+  requireAuth,
+  authorize("staff:read"),
+  async (_req: Request, res: Response) => {
+    const stats = await staffService.staffStats();
+    res.status(200).json({ data: stats });
+  },
+);
+
+staffRouter.get(
   "/staff/:id",
   requireAuth,
   authorize("staff:read"),

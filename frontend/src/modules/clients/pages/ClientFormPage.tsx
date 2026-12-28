@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router";
-import { Card, CardContent } from "@/components/ui/card";
 import { apiErrorText } from "@/lib/api";
 import { clientKeys, createClient } from "../api";
 import {
@@ -40,41 +40,40 @@ export function ClientFormPage() {
   });
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col">
+      <Link to="/clients" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" /> Back to clients
+      </Link>
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Add client</h1>
-        <Link to="/clients" className="text-sm text-primary hover:underline">
-          Back to clients
-        </Link>
+        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
+        <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">Add client</h1>
+        <p className="mt-[7px] text-[14.5px] text-muted-foreground">Add a new client to your firm's directory. The client code is assigned automatically.</p>
       </div>
 
-      <Card>
-        <CardContent className="p-4 sm:p-6">
-          <ClientForm
-            initial={emptyClientForm}
-            submitting={mutation.isPending}
-            error={error}
-            submitLabel="Add client"
-            onSubmit={(values) => mutation.mutate(values)}
-            onCancel={() => navigate("/clients")}
-            extra={
-              <fieldset className="flex flex-col gap-3">
-                <legend className="text-sm font-semibold">Team</legend>
-                <TeamFields
-                  idPrefix="new-"
-                  value={team}
-                  onChange={setTeam}
-                  disabled={mutation.isPending}
-                />
-                <p className="text-xs text-muted-foreground">
-                  The client code is assigned automatically. A Manager (TL) who adds a client is its
-                  TL unless another one is chosen.
-                </p>
-              </fieldset>
-            }
-          />
-        </CardContent>
-      </Card>
+      <div className="mt-6">
+        <ClientForm
+          initial={emptyClientForm}
+          submitting={mutation.isPending}
+          error={error}
+          submitLabel="Add client"
+          onSubmit={(values) => mutation.mutate(values)}
+          onCancel={() => navigate("/clients")}
+          extra={
+            <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5">
+              <legend className="px-1 font-serif text-[17px] font-semibold">Team</legend>
+              <TeamFields
+                idPrefix="new-"
+                value={team}
+                onChange={setTeam}
+                disabled={mutation.isPending}
+              />
+              <p className="text-xs text-muted-foreground">
+                A Manager (TL) who adds a client is its TL unless another one is chosen.
+              </p>
+            </fieldset>
+          }
+        />
+      </div>
     </div>
   );
 }

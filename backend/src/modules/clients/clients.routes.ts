@@ -49,6 +49,7 @@ const listClientsSchema = pageQuerySchema.extend({
   status: z.enum(["ACTIVE", "ARCHIVED"]).optional(),
   partnerStaffId: z.string().uuid("Invalid staff id").optional(),
   tlStaffId: z.string().uuid("Invalid staff id").optional(),
+  entityType: z.enum(["COMPANY", "LLP", "PARTNERSHIP", "PROPRIETOR", "TRUST", "INDIVIDUAL", "OTHER"]).optional(),
   service: z.string().trim().max(20).optional(),
 });
 
@@ -68,6 +69,16 @@ clientsRouter.get(
     const query = parseBody(listClientsSchema, req.query);
     const result = await clientsService.listClients(query, actorOf(req, res));
     res.status(200).json({ data: result.items, meta: result.meta });
+  },
+);
+
+clientsRouter.get(
+  "/clients/stats",
+  requireAuth,
+  authorize("client:read"),
+  async (req: Request, res: Response) => {
+    const stats = await clientsService.clientStats(actorOf(req, res));
+    res.status(200).json({ data: stats });
   },
 );
 

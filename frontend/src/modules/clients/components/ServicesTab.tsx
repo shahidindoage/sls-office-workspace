@@ -17,6 +17,9 @@ import {
   type ClientTabProps,
 } from "./ChildPanel";
 
+const slsInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+const slsSelect = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+
 interface ServiceFormValues {
   serviceCode: string;
   startPeriod: string;
@@ -63,6 +66,7 @@ function ServiceForm({ title, initial, options, submitting, onSave, onCancel }: 
         <Field label="Service" htmlFor="client-service-code">
           {options ? (
             <Select
+              className={slsSelect}
               id="client-service-code"
               value={values.serviceCode}
               onChange={(event) => set("serviceCode", event.target.value)}
@@ -79,20 +83,22 @@ function ServiceForm({ title, initial, options, submitting, onSave, onCancel }: 
             </Select>
           ) : (
             // A service cannot be swapped for another one; remove it and add the right one.
-            <Input id="client-service-code" value={values.serviceCode} disabled />
+            <Input id="client-service-code" value={values.serviceCode} disabled className={slsInput} />
           )}
         </Field>
         <Field label="Since" htmlFor="client-service-start" hint="e.g. 2026-04 or FY2026-27">
           <Input
+            className={slsInput}
             id="client-service-start"
             value={values.startPeriod}
             onChange={(event) => set("startPeriod", event.target.value)}
             maxLength={20}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+        <label className="flex items-center gap-2.5 text-[13.5px] font-medium sm:col-span-2">
           <input
             type="checkbox"
+            className="size-4 accent-sls-green"
             checked={values.isActive}
             onChange={(event) => set("isActive", event.target.checked)}
           />
@@ -143,7 +149,7 @@ export function ServicesTab({ client, canEdit }: ClientTabProps) {
       ) : null}
 
       {client.services.length === 0 && editing === null ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-[14px] border border-dashed border-border bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
           No services yet.
         </p>
       ) : null}
@@ -173,12 +179,12 @@ export function ServicesTab({ client, canEdit }: ClientTabProps) {
                 ) : undefined
               }
             >
-              <p className="flex flex-wrap items-center gap-2 font-medium">
+              <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold leading-snug">
                 {nameOf(row.serviceCode)}
                 <Badge variant="outline">{row.serviceCode}</Badge>
                 {row.isActive ? null : <Badge variant="secondary">Inactive</Badge>}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
                 {row.startPeriod ? `Since ${row.startPeriod}` : "No start period recorded"}
               </p>
             </ChildRow>

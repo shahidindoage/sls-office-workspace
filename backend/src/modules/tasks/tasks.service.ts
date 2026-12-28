@@ -72,12 +72,24 @@ function toTask(row: TaskRow): TaskDto {
     stage: row.stage, priority: row.priority, source: row.source,
     targetDate: row.targetDate ? istDateKey(row.targetDate) : null,
     needsPartnerApproval: row.needsPartnerApproval, parent: row.parent,
-    subtasks: row.subtasks.map((task) => ({ id: task.id, taskNo: task.taskNo, title: task.title, stage: task.stage, assignee: { id: task.assignee.id, name: task.assignee.fullName } })),
+    subtasks: row.subtasks.map((task) => ({
+      id: task.id,
+      taskNo: task.taskNo,
+      title: task.title,
+      stage: task.stage,
+      assignee: { id: task.assignee.id, name: task.assignee.fullName },
+    })),
     openSubtaskCount: row.subtasks.filter((task) => task.stage !== "CLOSED").length,
     closedAt: row.closedAt?.toISOString() ?? null, reopenCount: row.reopenCount,
     createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
     history: row.history.map((item) => ({ fromStage: item.fromStage, toStage: item.toStage, reason: item.reason, at: item.at.toISOString() })),
-    requirements: row.requirements.map((item) => ({ id: item.id, description: item.description, provider: item.provider, status: item.status, followUpDate: item.followUpDate ? istDateKey(item.followUpDate) : null })),
+    requirements: row.requirements.map((item) => ({
+      id: item.id,
+      description: item.description,
+      provider: item.provider,
+      status: item.status,
+      followUpDate: item.followUpDate ? istDateKey(item.followUpDate) : null,
+    })),
     comments: row.comments.map((item) => ({ id: item.id, body: item.body, author: nameOf(item.author), createdAt: item.createdAt.toISOString() })),
   };
 }
@@ -86,7 +98,15 @@ async function requireActiveAssignee(tx: Prisma.TransactionClient, id: string, a
   const staff = await tx.staff.findFirst({ where: { id, status: "ACTIVE", user: { isActive: true } }, select: staffSelect });
   if (!staff) throw notFound("Staff member not found or inactive");
   if (actor.role === "TEAM_MEMBER" && staff.id !== actor.staffId) throw forbidden("Team members can only assign tasks to themselves");
-  if (actor.role === "MANAGER_TL" && staff.teamId !== (await tx.staff.findUnique({ where: { id: actor.staffId }, select: { teamId: true } }))?.teamId) throw forbidden("A Team Lead can assign only within their team");
+  if (actor.role === "MANAGER_TL") {
+    const actorTeam = await tx.staff.findUnique({
+      where: { id: actor.staffId },
+      select: { teamId: true },
+    });
+    if (staff.teamId !== actorTeam?.teamId) {
+      throw forbidden("A Team Lead can assign only within their team");
+    }
+  }
   return staff;
 }
 
@@ -121,7 +141,25 @@ export async function createTask(input: CreateTaskInput, actor: Actor): Promise<
     }
     const taskNo = await nextFormattedNumber(tx, "TSK", new Date().getFullYear());
     const stage = input.source === "CLIENT_REQUEST" ? "INTAKE" : "TODO";
-    const row = await tx.task.create({ data: { taskNo, title: input.title, description: input.description ?? null, clientId: input.clientId, createdBy: actor.id, assigneeId: assignee.id, reviewerId: input.reviewerId ?? assignee.tlStaffId, partnerId: input.partnerId, priority: input.priority, source: input.source, targetDate: input.targetDate ? parseDateKey(input.targetDate) : null, needsPartnerApproval: input.needsPartnerApproval, parentTaskId: input.parentTaskId, stage }, include: taskInclude });
+    const row = await tx.task.create({
+      data: {
+        taskNo,
+        title: input.title,
+        description: input.description ?? null,
+        clientId: input.clientId,
+        createdBy: actor.id,
+        assigneeId: assignee.id,
+        reviewerId: input.reviewerId ?? assignee.tlStaffId,
+        partnerId: input.partnerId,
+        priority: input.priority,
+        source: input.source,
+        targetDate: input.targetDate ? parseDateKey(input.targetDate) : null,
+        needsPartnerApproval: input.needsPartnerApproval,
+        parentTaskId: input.parentTaskId,
+        stage,
+      },
+      include: taskInclude,
+    });
     await tx.taskStageHistory.create({ data: { taskId: row.id, fromStage: null, toStage: stage, byUserId: actor.id } });
     await writeAudit(tx, auditInput(actor, "task.create", row.id, undefined, { taskNo, stage, assigneeId: row.assigneeId }));
     return toTask(row);
@@ -129,7 +167,18 @@ export async function createTask(input: CreateTaskInput, actor: Actor): Promise<
 }
 
 export async function listTasks(query: TaskListQuery, actor: Actor) {
-  const scope: Prisma.TaskWhereInput = actor.role === "PARTNER" || actor.role === "HR_ADMIN" ? {} : actor.role === "TEAM_MEMBER" ? { assigneeId: actor.staffId ?? "00000000-0000-4000-8000-000000000000" } : { OR: [{ reviewerId: actor.staffId }, { assignee: { tlStaffId: actor.staffId } }, { partnerId: actor.staffId }] };
+  const scope: Prisma.TaskWhereInput =
+    actor.role === "PARTNER" || actor.role === "HR_ADMIN"
+      ? {}
+      : actor.role === "TEAM_MEMBER"
+        ? { assigneeId: actor.staffId ?? "00000000-0000-4000-8000-000000000000" }
+        : {
+            OR: [
+              { reviewerId: actor.staffId },
+              { assignee: { tlStaffId: actor.staffId } },
+              { partnerId: actor.staffId },
+            ],
+          };
   const where: Prisma.TaskWhereInput = { deletedAt: null, ...scope };
   if (query.clientId) { if (!(await clientsInScope([query.clientId], actor)).has(query.clientId)) throw notFound("Client not found"); where.clientId = query.clientId; }
   if (query.assigneeId) where.assigneeId = query.assigneeId;
@@ -139,18 +188,39 @@ export async function listTasks(query: TaskListQuery, actor: Actor) {
   if (query.priority) where.priority = query.priority;
   if (query.search) where.OR = [{ title: { contains: query.search, mode: "insensitive" } }, { taskNo: { contains: query.search, mode: "insensitive" } }];
   if (query.overdue) { where.targetDate = { lt: parseDateKey(istDateKey()) }; where.stage = { not: "CLOSED" }; }
-  const [rows, total] = await Promise.all([prisma.task.findMany({ where, include: taskInclude, orderBy: [{ targetDate: "asc" }, { updatedAt: "desc" }], ...pageArgs(query) }), prisma.task.count({ where })]);
+  const [rows, total] = await Promise.all([
+    prisma.task.findMany({
+      where,
+      include: taskInclude,
+      orderBy: [{ targetDate: "asc" }, { updatedAt: "desc" }],
+      ...pageArgs(query),
+    }),
+    prisma.task.count({ where }),
+  ]);
   return { items: rows.map(toTask), meta: pageMeta(total, query) };
 }
 
-export async function getTask(id: string, actor: Actor) { return toTask(await requireTask(prisma, id, actor)); }
+export async function getTask(id: string, actor: Actor) {
+  return toTask(await requireTask(prisma, id, actor));
+}
 
 export async function updateTask(id: string, input: UpdateTaskInput, actor: Actor) {
   return prisma.$transaction(async (tx) => {
     const old = await requireTask(tx, id, actor, true);
     if (old.stage === "CLOSED") throw conflict("Reopen the task before editing it");
     if (input.assigneeId) await requireActiveAssignee(tx, input.assigneeId, actor);
-    const row = await tx.task.update({ where: { id }, data: { title: input.title, description: input.description, priority: input.priority, assigneeId: input.assigneeId, reviewerId: input.reviewerId, partnerId: input.partnerId }, include: taskInclude });
+    const row = await tx.task.update({
+      where: { id },
+      data: {
+        title: input.title,
+        description: input.description,
+        priority: input.priority,
+        assigneeId: input.assigneeId,
+        reviewerId: input.reviewerId,
+        partnerId: input.partnerId,
+      },
+      include: taskInclude,
+    });
     await writeAudit(tx, auditInput(actor, "task.update", id, { title: old.title, assigneeId: old.assigneeId }, { title: row.title, assigneeId: row.assigneeId }));
     return toTask(row);
   });
@@ -162,25 +232,104 @@ export async function transitionTask(id: string, input: TransitionInput, actor: 
     if (!LEGAL_TRANSITIONS[old.stage].includes(input.to)) throw conflict(`Cannot move a task from ${old.stage} to ${input.to}`);
     if (old.stage === "PARTNER_APPROVAL" && actor.role !== "PARTNER") throw forbidden("Only a Partner can approve this task");
     if (old.stage === "IN_REVIEW" && old.reviewerId !== actor.staffId && actor.role !== "PARTNER") throw forbidden("Only the reviewer or Partner can decide the review");
-    if (["INTAKE", "AWAITING_ACCEPTANCE"].includes(old.stage) && !["PARTNER", "MANAGER_TL"].includes(actor.role)) throw forbidden("Only a Team Lead or Partner can accept an intake");
+    if (
+      ["INTAKE", "AWAITING_ACCEPTANCE"].includes(old.stage) &&
+      !["PARTNER", "MANAGER_TL"].includes(actor.role)
+    ) {
+      throw forbidden("Only a Team Lead or Partner can accept an intake");
+    }
     if (old.stage === "CLOSED" && !input.reason?.trim()) throw badRequest("A reason is required to reopen a task");
     if (input.to === "CLOSED") {
       if (old.subtasks.some((subtask) => subtask.stage !== "CLOSED")) throw conflict("Open subtasks block closure");
       if (old.needsPartnerApproval && old.deliveries.length === 0) throw conflict("Delivery or filing evidence is required before closure");
     }
     if (old.source === "CLIENT_REQUEST" && old.stage === "INTAKE" && input.to !== "AWAITING_ACCEPTANCE") throw conflict("Client-request intake must be accepted first");
-    const row = await tx.task.update({ where: { id }, data: { stage: input.to, closedAt: input.to === "CLOSED" ? new Date() : input.to === "TODO" && old.stage === "CLOSED" ? null : undefined, reopenCount: input.to === "TODO" && old.stage === "CLOSED" ? { increment: 1 } : undefined }, include: taskInclude });
+    const isReopen = input.to === "TODO" && old.stage === "CLOSED";
+    const row = await tx.task.update({
+      where: { id },
+      data: {
+        stage: input.to,
+        closedAt: input.to === "CLOSED" ? new Date() : isReopen ? null : undefined,
+        reopenCount: isReopen ? { increment: 1 } : undefined,
+      },
+      include: taskInclude,
+    });
     await tx.taskStageHistory.create({ data: { taskId: id, fromStage: old.stage, toStage: input.to, byUserId: actor.id, reason: input.reason ?? null } });
     await writeAudit(tx, auditInput(actor, "task.transition", id, { stage: old.stage }, { stage: input.to, reason: input.reason }));
     return toTask(row);
   });
 }
 
-export async function addComment(id: string, body: string, actor: Actor) { await requireTask(prisma, id, actor, true); return prisma.$transaction(async (tx) => { const row = await tx.taskComment.create({ data: { taskId: id, authorId: actor.id, body } }); await writeAudit(tx, auditInput(actor, "task.comment.add", id, undefined, { commentId: row.id })); return row; }); }
-export async function addRequirement(id: string, input: { description: string; provider: "CLIENT" | "INTERNAL" | "THIRD_PARTY"; followUpDate?: string }, actor: Actor) { await requireTask(prisma, id, actor, true); return prisma.$transaction(async (tx) => { const row = await tx.taskRequirement.create({ data: { taskId: id, description: input.description, provider: input.provider, followUpDate: input.followUpDate ? parseDateKey(input.followUpDate) : null } }); await writeAudit(tx, auditInput(actor, "task.requirement.add", id, undefined, { requirementId: row.id })); return row; }); }
-export async function updateRequirement(id: string, requirementId: string, status: "OPEN" | "RECEIVED" | "WAIVED", actor: Actor) { await requireTask(prisma, id, actor, true); const old = await prisma.taskRequirement.findFirst({ where: { id: requirementId, taskId: id } }); if (!old) throw notFound("Requirement not found"); return prisma.$transaction(async (tx) => { const row = await tx.taskRequirement.update({ where: { id: requirementId }, data: { status } }); await writeAudit(tx, auditInput(actor, "task.requirement.update", id, { status: old.status }, { status })); return row; }); }
-export async function addDelivery(id: string, input: { type: "FILING" | "DELIVERY"; referenceNo?: string; fileId?: string }, actor: Actor) { const task = await requireTask(prisma, id, actor, true); if (task.stage === "CLOSED") throw conflict("Closed tasks cannot be changed"); return prisma.$transaction(async (tx) => { const row = await tx.fileDelivery.create({ data: { taskId: id, type: input.type, referenceNo: input.referenceNo ?? null, fileId: input.fileId ?? null } }); await writeAudit(tx, auditInput(actor, "task.delivery.add", id, undefined, { deliveryId: row.id })); return row; }); }
-export async function changeTargetDate(id: string, newDate: string | undefined, reason: string, actor: Actor) { return prisma.$transaction(async (tx) => { const old = await requireTask(tx, id, actor, true); if (old.stage === "CLOSED") throw conflict("Closed tasks cannot be changed"); const date = newDate ? parseDateKey(newDate) : null; await tx.task.update({ where: { id }, data: { targetDate: date } }); await tx.taskDateChange.create({ data: { taskId: id, oldDate: old.targetDate, newDate: date, reason, byUserId: actor.id } }); await writeAudit(tx, auditInput(actor, "task.target-date.change", id, { targetDate: old.targetDate }, { targetDate: date, reason })); return toTask(await requireTask(tx, id, actor)); }); }
+export async function addComment(id: string, body: string, actor: Actor) {
+  await requireTask(prisma, id, actor, true);
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.taskComment.create({ data: { taskId: id, authorId: actor.id, body } });
+    await writeAudit(tx, auditInput(actor, "task.comment.add", id, undefined, { commentId: row.id }));
+    return row;
+  });
+}
+export async function addRequirement(
+  id: string,
+  input: { description: string; provider: "CLIENT" | "INTERNAL" | "THIRD_PARTY"; followUpDate?: string },
+  actor: Actor,
+) {
+  await requireTask(prisma, id, actor, true);
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.taskRequirement.create({
+      data: {
+        taskId: id,
+        description: input.description,
+        provider: input.provider,
+        followUpDate: input.followUpDate ? parseDateKey(input.followUpDate) : null,
+      },
+    });
+    await writeAudit(tx, auditInput(actor, "task.requirement.add", id, undefined, { requirementId: row.id }));
+    return row;
+  });
+}
+export async function updateRequirement(
+  id: string,
+  requirementId: string,
+  status: "OPEN" | "RECEIVED" | "WAIVED",
+  actor: Actor,
+) {
+  await requireTask(prisma, id, actor, true);
+  const old = await prisma.taskRequirement.findFirst({ where: { id: requirementId, taskId: id } });
+  if (!old) throw notFound("Requirement not found");
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.taskRequirement.update({ where: { id: requirementId }, data: { status } });
+    await writeAudit(tx, auditInput(actor, "task.requirement.update", id, { status: old.status }, { status }));
+    return row;
+  });
+}
+export async function addDelivery(
+  id: string,
+  input: { type: "FILING" | "DELIVERY"; referenceNo?: string; fileId?: string },
+  actor: Actor,
+) {
+  const task = await requireTask(prisma, id, actor, true);
+  if (task.stage === "CLOSED") throw conflict("Closed tasks cannot be changed");
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.fileDelivery.create({
+      data: { taskId: id, type: input.type, referenceNo: input.referenceNo ?? null, fileId: input.fileId ?? null },
+    });
+    await writeAudit(tx, auditInput(actor, "task.delivery.add", id, undefined, { deliveryId: row.id }));
+    return row;
+  });
+}
+export async function changeTargetDate(id: string, newDate: string | undefined, reason: string, actor: Actor) {
+  return prisma.$transaction(async (tx) => {
+    const old = await requireTask(tx, id, actor, true);
+    if (old.stage === "CLOSED") throw conflict("Closed tasks cannot be changed");
+    const date = newDate ? parseDateKey(newDate) : null;
+    await tx.task.update({ where: { id }, data: { targetDate: date } });
+    await tx.taskDateChange.create({
+      data: { taskId: id, oldDate: old.targetDate, newDate: date, reason, byUserId: actor.id },
+    });
+    await writeAudit(tx, auditInput(actor, "task.target-date.change", id, { targetDate: old.targetDate }, { targetDate: date, reason }));
+    return toTask(await requireTask(tx, id, actor));
+  });
+}
 
 export async function acceptTask(id: string, actor: Actor): Promise<TaskDto> {
   if (actor.role !== "PARTNER" && actor.role !== "MANAGER_TL") throw forbidden("Only a Team Lead or Partner can accept client-request intake");
@@ -216,7 +365,13 @@ export async function reassignTask(id: string, assigneeId: string, actor: Actor)
 export async function createTransfer(id: string, toStaffId: string, reason: string, actor: Actor) {
   return prisma.$transaction(async (tx) => {
     const task = await requireTask(tx, id, actor, true);
-    if (task.assigneeId !== actor.staffId && actor.role !== "PARTNER" && actor.role !== "MANAGER_TL") throw forbidden("Only the assignee, Team Lead or Partner can request a transfer");
+    if (
+      task.assigneeId !== actor.staffId &&
+      actor.role !== "PARTNER" &&
+      actor.role !== "MANAGER_TL"
+    ) {
+      throw forbidden("Only the assignee, Team Lead or Partner can request a transfer");
+    }
     if (toStaffId === task.assigneeId) throw badRequest("The transfer recipient must be different");
     await requireActiveAssignee(tx, toStaffId, actor);
     const transfer = await tx.taskTransfer.create({ data: { taskId: id, fromStaffId: task.assigneeId, toStaffId, reason } });
@@ -244,7 +399,15 @@ export async function acknowledgeTransfer(id: string, transferId: string, actor:
     const transfer = await tx.taskTransfer.findFirst({ where: { id: transferId, taskId: id, status: "APPROVED" } });
     if (!transfer) throw notFound("Approved transfer not found");
     if (transfer.toStaffId !== actor.staffId) throw forbidden("Only the transfer recipient can acknowledge it");
-    const row = await tx.task.update({ where: { id }, data: { assigneeId: transfer.toStaffId, reviewerId: (await tx.staff.findUnique({ where: { id: transfer.toStaffId }, select: { tlStaffId: true } }))?.tlStaffId ?? task.reviewerId }, include: taskInclude });
+    const recipient = await tx.staff.findUnique({
+      where: { id: transfer.toStaffId },
+      select: { tlStaffId: true },
+    });
+    const row = await tx.task.update({
+      where: { id },
+      data: { assigneeId: transfer.toStaffId, reviewerId: recipient?.tlStaffId ?? task.reviewerId },
+      include: taskInclude,
+    });
     await tx.taskTransfer.update({ where: { id: transferId }, data: { status: "ACKNOWLEDGED" } });
     await writeAudit(tx, auditInput(actor, "task.transfer.acknowledge", id, { assigneeId: task.assigneeId }, { assigneeId: row.assigneeId, transferId }));
     return toTask(row);

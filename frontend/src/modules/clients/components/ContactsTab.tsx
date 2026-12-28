@@ -20,6 +20,8 @@ import {
   type ClientTabProps,
 } from "./ChildPanel";
 
+const slsInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+
 interface ContactFormValues {
   name: string;
   designation: string;
@@ -85,6 +87,7 @@ function ContactForm({ title, initial, submitting, onSave, onCancel }: ContactFo
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Name" htmlFor="contact-name">
           <Input
+            className={slsInput}
             id="contact-name"
             value={values.name}
             onChange={(event) => set("name", event.target.value)}
@@ -94,6 +97,7 @@ function ContactForm({ title, initial, submitting, onSave, onCancel }: ContactFo
         </Field>
         <Field label="Designation" htmlFor="contact-designation">
           <Input
+            className={slsInput}
             id="contact-designation"
             value={values.designation}
             onChange={(event) => set("designation", event.target.value)}
@@ -102,6 +106,7 @@ function ContactForm({ title, initial, submitting, onSave, onCancel }: ContactFo
         </Field>
         <Field label="Email" htmlFor="contact-email">
           <Input
+            className={slsInput}
             id="contact-email"
             type="email"
             value={values.email}
@@ -111,6 +116,7 @@ function ContactForm({ title, initial, submitting, onSave, onCancel }: ContactFo
         </Field>
         <Field label="Phone" htmlFor="contact-phone">
           <Input
+            className={slsInput}
             id="contact-phone"
             type="tel"
             value={values.phone}
@@ -118,11 +124,12 @@ function ContactForm({ title, initial, submitting, onSave, onCancel }: ContactFo
             maxLength={20}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+        <label className="flex items-center gap-2.5 text-[13.5px] font-medium sm:col-span-2">
           <input
             type="checkbox"
             checked={values.isMain}
             onChange={(event) => set("isMain", event.target.checked)}
+            className="size-4 accent-sls-green"
           />
           Main contact — SLS writes to this person first
         </label>
@@ -168,7 +175,7 @@ export function ContactsTab({ client, canEdit }: ClientTabProps) {
       ) : null}
 
       {client.contacts.length === 0 && editing === null ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-[14px] border border-dashed border-border bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
           No contacts yet.
         </p>
       ) : null}
@@ -198,11 +205,11 @@ export function ContactsTab({ client, canEdit }: ClientTabProps) {
                 ) : undefined
               }
             >
-              <p className="flex flex-wrap items-center gap-2 font-medium">
+              <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold leading-snug">
                 {row.name}
                 {row.isMain ? <Badge variant="success">Main contact</Badge> : null}
               </p>
-              <p className="break-words text-sm text-muted-foreground">
+              <p className="mt-0.5 break-words text-[13px] leading-relaxed text-muted-foreground">
                 {[row.designation, row.email, row.phone].filter(Boolean).join(" · ") ||
                   "No designation or contact details"}
               </p>

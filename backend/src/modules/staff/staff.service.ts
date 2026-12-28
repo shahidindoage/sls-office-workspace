@@ -215,6 +215,17 @@ export async function listStaff(query: StaffListQuery, actor: { role: Role }) {
   };
 }
 
+/** Counts for the Staff page stat cards. Same visibility as listStaff; respects the same scoping (none — directory is firm-wide). */
+export async function staffStats() {
+  const [total, active, inactive, namedTeams] = await Promise.all([
+    prisma.staff.count(),
+    prisma.staff.count({ where: { status: StaffStatus.ACTIVE } }),
+    prisma.staff.count({ where: { status: StaffStatus.INACTIVE } }),
+    prisma.team.count({ where: { deletedAt: null, members: { some: {} } } }),
+  ]);
+  return { total, active, inactive, namedTeams };
+}
+
 export async function getStaffById(id: string, actor: { role: Role }) {
   const row = await prisma.staff.findUnique({ where: { id }, select: staffSelect });
   if (!row) throw notFound("Staff member not found");

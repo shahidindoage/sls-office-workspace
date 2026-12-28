@@ -22,6 +22,9 @@ import {
   type ClientTabProps,
 } from "./ChildPanel";
 
+const slsInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+const slsSelect = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+
 interface RegistrationFormValues {
   type: RegistrationType;
   number: string;
@@ -78,6 +81,7 @@ function RegistrationForm({ title, initial, submitting, onSave, onCancel }: Regi
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Type" htmlFor="registration-type">
           <Select
+            className={slsSelect}
             id="registration-type"
             value={values.type}
             onChange={(event) => set("type", event.target.value as RegistrationType)}
@@ -95,7 +99,7 @@ function RegistrationForm({ title, initial, submitting, onSave, onCancel }: Regi
             value={values.number}
             onChange={(event) => set("number", event.target.value.toUpperCase())}
             maxLength={40}
-            className="font-mono uppercase"
+            className={`${slsInput} font-mono uppercase`}
             autoComplete="off"
             required
           />
@@ -104,6 +108,7 @@ function RegistrationForm({ title, initial, submitting, onSave, onCancel }: Regi
           <>
             <Field label="State" htmlFor="registration-state">
               <Input
+                className={slsInput}
                 id="registration-state"
                 value={values.state}
                 onChange={(event) => set("state", event.target.value)}
@@ -112,6 +117,7 @@ function RegistrationForm({ title, initial, submitting, onSave, onCancel }: Regi
             </Field>
             <Field label="Address on the GST registration" htmlFor="registration-address">
               <Input
+                className={slsInput}
                 id="registration-address"
                 value={values.address}
                 onChange={(event) => set("address", event.target.value)}
@@ -120,9 +126,10 @@ function RegistrationForm({ title, initial, submitting, onSave, onCancel }: Regi
             </Field>
           </>
         ) : null}
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+        <label className="flex items-center gap-2.5 text-[13.5px] font-medium sm:col-span-2">
           <input
             type="checkbox"
+            className="size-4 accent-sls-green"
             checked={values.isActive}
             onChange={(event) => set("isActive", event.target.checked)}
           />
@@ -165,7 +172,7 @@ export function RegistrationsTab({ client, canEdit }: ClientTabProps) {
       ) : null}
 
       {client.registrations.length === 0 && editing === null ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-[14px] border border-dashed border-border bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
           No registrations yet.
         </p>
       ) : null}
@@ -195,12 +202,12 @@ export function RegistrationsTab({ client, canEdit }: ClientTabProps) {
                 ) : undefined
               }
             >
-              <p className="flex flex-wrap items-center gap-2 font-medium">
-                <span className="font-mono">{row.number}</span>
+              <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold leading-snug">
+                <span className="font-mono text-[13.5px] font-semibold tracking-[0.02em]">{row.number}</span>
                 <Badge variant="outline">{row.type}</Badge>
                 {row.isActive ? null : <Badge variant="secondary">Inactive</Badge>}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
                 {[row.state, row.address].filter(Boolean).join(" · ") || "No state or address recorded"}
               </p>
             </ChildRow>

@@ -23,10 +23,13 @@ export function HomePage() {
   });
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">My Day</h1>
-        <p className="text-sm text-muted-foreground">
+        <span aria-hidden="true" className="mb-3.5 block h-[3px] w-[42px] bg-sls-brass" />
+        <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">
+          My Day
+        </h1>
+        <p className="mt-[7px] text-[14.5px] text-muted-foreground">
           Phase 0 foundation is running. Your week plan, tasks and attention queue arrive with the
           Phase 1 modules.
         </p>

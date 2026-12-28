@@ -123,6 +123,7 @@ export interface ClientListParams {
   status?: ClientStatus;
   partnerStaffId?: string;
   tlStaffId?: string;
+  entityType?: ClientEntityType;
   /** Service code, e.g. GST. */
   service?: string;
 }
@@ -248,6 +249,22 @@ export function updateChild<K extends ChildKind>(
 
 export function removeChild(clientId: string, kind: ChildKind, childId: string) {
   return apiFetch<{ ok: true }>(childPath(clientId, kind, childId), { method: "DELETE" });
+}
+
+export interface ClientStats {
+  total: number;
+  active: number;
+  archived: number;
+  entityTypes: number;
+  teamCount: number;
+}
+
+export function getClientStats() {
+  return apiFetch<ClientStats>("/clients/stats");
+}
+
+export function useClientStats() {
+  return useQuery({ queryKey: ["clients", "stats"] as const, queryFn: getClientStats });
 }
 
 export function useClientList(params: ClientListParams) {

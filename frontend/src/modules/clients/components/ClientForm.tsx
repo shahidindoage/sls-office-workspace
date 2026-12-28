@@ -94,6 +94,18 @@ export function clientFormToUpdate(values: ClientFormValues): ClientDetailsInput
   };
 }
 
+const formInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+const formSelect = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+
+function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5">
+      <legend className="px-1 font-serif text-[17px] font-semibold">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
 interface ClientFormProps {
   initial: ClientFormValues;
   /** Extra fields rendered above the buttons — the team pickers on the add page. */
@@ -127,142 +139,64 @@ export function ClientForm({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-semibold">Identity</legend>
-        <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
-        <Field label="Legal name" htmlFor="legalName">
-          <Input
-            id="legalName"
-            value={values.legalName}
-            onChange={(event) => set("legalName", event.target.value)}
-            maxLength={200}
-            required
-          />
-        </Field>
-        <Field label="Trade name" htmlFor="tradeName" hint="What the client is called day to day, if different.">
-          <Input
-            id="tradeName"
-            value={values.tradeName}
-            onChange={(event) => set("tradeName", event.target.value)}
-            maxLength={200}
-          />
-        </Field>
-        <Field label="Type of entity" htmlFor="entityType">
-          <Select
-            id="entityType"
-            value={values.entityType}
-            onChange={(event) => set("entityType", event.target.value as ClientEntityType)}
-          >
-            {CLIENT_ENTITY_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {ENTITY_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Work starts" htmlFor="startPeriod" hint="e.g. 2026-04 or FY2026-27">
-          <Input
-            id="startPeriod"
-            value={values.startPeriod}
-            onChange={(event) => set("startPeriod", event.target.value)}
-            maxLength={20}
-          />
-        </Field>
-        <Field label="PAN" htmlFor="pan" hint="5 letters, 4 digits, 1 letter, e.g. AAACS1234A">
-          <Input
-            id="pan"
-            value={values.pan}
-            onChange={(event) => set("pan", event.target.value.toUpperCase())}
-            maxLength={10}
-            className="font-mono uppercase"
-            autoComplete="off"
-          />
-        </Field>
-        <Field label="TAN" htmlFor="tan" hint="4 letters, 5 digits, 1 letter, e.g. AHMA12345A">
-          <Input
-            id="tan"
-            value={values.tan}
-            onChange={(event) => set("tan", event.target.value.toUpperCase())}
-            maxLength={10}
-            className="font-mono uppercase"
-            autoComplete="off"
-          />
-        </Field>
-        <Field label="CIN / LLPIN" htmlFor="cinLlpin" hint="21-character CIN or 7–8 digit LLPIN" className="sm:col-span-2">
-          <Input
-            id="cinLlpin"
-            value={values.cinLlpin}
-            onChange={(event) => set("cinLlpin", event.target.value.toUpperCase())}
-            maxLength={21}
-            className="font-mono uppercase"
-            autoComplete="off"
-          />
-        </Field>
+      <FormSection title="Identity">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Legal name" htmlFor="legalName">
+            <Input id="legalName" value={values.legalName} onChange={(e) => set("legalName", e.target.value)} maxLength={200} required className={formInput} placeholder="e.g. Acme Traders Pvt Ltd" autoFocus />
+          </Field>
+          <Field label="Trade name" htmlFor="tradeName" hint="What the client is called day to day, if different.">
+            <Input id="tradeName" value={values.tradeName} onChange={(e) => set("tradeName", e.target.value)} maxLength={200} className={formInput} placeholder="Optional" />
+          </Field>
+          <Field label="Type of entity" htmlFor="entityType">
+            <Select id="entityType" value={values.entityType} onChange={(e) => set("entityType", e.target.value as ClientEntityType)} className={formSelect}>
+              {CLIENT_ENTITY_TYPES.map((type) => (<option key={type} value={type}>{ENTITY_TYPE_LABELS[type]}</option>))}
+            </Select>
+          </Field>
+          <Field label="Work starts" htmlFor="startPeriod" hint="e.g. 2026-04 or FY2026-27">
+            <Input id="startPeriod" value={values.startPeriod} onChange={(e) => set("startPeriod", e.target.value)} maxLength={20} className={formInput} placeholder="2026-04" />
+          </Field>
+          <Field label="PAN" htmlFor="pan" hint="5 letters, 4 digits, 1 letter, e.g. AAACS1234A">
+            <Input id="pan" value={values.pan} onChange={(e) => set("pan", e.target.value.toUpperCase())} maxLength={10} autoComplete="off" className={formInput + " font-mono uppercase"} placeholder="AAACS1234A" />
+          </Field>
+          <Field label="TAN" htmlFor="tan" hint="4 letters, 5 digits, 1 letter, e.g. AHMA12345A">
+            <Input id="tan" value={values.tan} onChange={(e) => set("tan", e.target.value.toUpperCase())} maxLength={10} autoComplete="off" className={formInput + " font-mono uppercase"} placeholder="AHMA12345A" />
+          </Field>
+          <Field label="CIN / LLPIN" htmlFor="cinLlpin" hint="21-character CIN or 7-8 digit LLPIN" className="sm:col-span-2">
+            <Input id="cinLlpin" value={values.cinLlpin} onChange={(e) => set("cinLlpin", e.target.value.toUpperCase())} maxLength={21} autoComplete="off" className={formInput + " font-mono uppercase"} placeholder="Optional" />
+          </Field>
         </div>
-      </fieldset>
+      </FormSection>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-semibold">Address</legend>
-        <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
-        <Field label="Address line 1" htmlFor="addressLine1">
-          <Input
-            id="addressLine1"
-            value={values.addressLine1}
-            onChange={(event) => set("addressLine1", event.target.value)}
-            maxLength={200}
-          />
-        </Field>
-        <Field label="Address line 2" htmlFor="addressLine2">
-          <Input
-            id="addressLine2"
-            value={values.addressLine2}
-            onChange={(event) => set("addressLine2", event.target.value)}
-            maxLength={200}
-          />
-        </Field>
-        <Field label="City" htmlFor="city">
-          <Input
-            id="city"
-            value={values.city}
-            onChange={(event) => set("city", event.target.value)}
-            maxLength={80}
-          />
-        </Field>
-        <Field label="State" htmlFor="state">
-          <Input
-            id="state"
-            value={values.state}
-            onChange={(event) => set("state", event.target.value)}
-            maxLength={80}
-          />
-        </Field>
-        <Field label="PIN code" htmlFor="pincode">
-          <Input
-            id="pincode"
-            inputMode="numeric"
-            value={values.pincode}
-            onChange={(event) => set("pincode", event.target.value)}
-            maxLength={6}
-            className="max-w-40"
-          />
-        </Field>
+      <FormSection title="Address">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Address line 1" htmlFor="addressLine1">
+            <Input id="addressLine1" value={values.addressLine1} onChange={(e) => set("addressLine1", e.target.value)} maxLength={200} className={formInput} placeholder="Street / building" />
+          </Field>
+          <Field label="Address line 2" htmlFor="addressLine2">
+            <Input id="addressLine2" value={values.addressLine2} onChange={(e) => set("addressLine2", e.target.value)} maxLength={200} className={formInput} placeholder="Optional" />
+          </Field>
+          <Field label="City" htmlFor="city">
+            <Input id="city" value={values.city} onChange={(e) => set("city", e.target.value)} maxLength={80} className={formInput} placeholder="e.g. Kolkata" />
+          </Field>
+          <Field label="State" htmlFor="state">
+            <Input id="state" value={values.state} onChange={(e) => set("state", e.target.value)} maxLength={80} className={formInput} placeholder="e.g. West Bengal" />
+          </Field>
+          <Field label="PIN code" htmlFor="pincode">
+            <Input id="pincode" inputMode="numeric" value={values.pincode} onChange={(e) => set("pincode", e.target.value)} maxLength={6} className={formInput + " max-w-40"} placeholder="700001" />
+          </Field>
         </div>
-      </fieldset>
+      </FormSection>
 
       {extra}
 
       {error ? (
-        <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
+        <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={submitting}>
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting} className="h-10 rounded-[10px] px-4 text-[13.5px]">Cancel</Button>
+        <Button type="submit" disabled={submitting} className="h-10 rounded-[10px] px-5 text-[13.5px]">
           {submitting ? "Saving…" : submitLabel}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
-          Cancel
         </Button>
       </div>
     </form>
@@ -273,8 +207,8 @@ export function ClientForm({
 export function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="break-words text-sm">{value || "—"}</dd>
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#57534A]">{label}</dt>
+      <dd className="mt-1 break-words text-[13.5px] leading-relaxed text-secondary-foreground">{value || "—"}</dd>
     </div>
   );
 }
@@ -282,7 +216,7 @@ export function Detail({ label, value }: { label: string; value: string | null |
 /** The client's details for people who cannot edit them: Team Members, and archived clients. */
 export function ClientDetailsView({ client }: { client: Client }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-[14px] border border-border bg-card p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
       <Detail label="Trade name" value={client.tradeName} />
       <Detail label="Type of entity" value={ENTITY_TYPE_LABELS[client.entityType]} />
       <Detail label="Work starts" value={client.startPeriod} />

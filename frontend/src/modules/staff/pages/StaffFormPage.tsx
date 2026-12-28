@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { Card, CardContent } from "@/components/ui/card";
 import { apiErrorText } from "@/lib/api";
 import {
   createStaff,
@@ -58,47 +58,59 @@ export function StaffFormPage() {
   const member = staffQuery.data;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col">
+      <Link to="/staff" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" /> Back to staff directory
+      </Link>
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">
+        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
+        <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">
           {mode === "create" ? "Add staff member" : "Edit staff member"}
         </h1>
-        <Link to="/staff" className="text-sm text-primary hover:underline">
-          Back to staff directory
-        </Link>
+        <p className="mt-[7px] text-[14.5px] text-muted-foreground">
+          {mode === "create"
+            ? "Add a new person to your firm's directory."
+            : member
+              ? `Update ${member.fullName}'s details.`
+              : "Update this staff member's details."}
+        </p>
       </div>
 
-      <Card>
-        <CardContent className="p-4 sm:p-6">
-          {mode === "edit" && staffQuery.isPending ? <LoadingState label="Loading staff member…" /> : null}
+      <div className="mt-6">
+        {mode === "edit" && staffQuery.isPending ? (
+          <div className="rounded-[14px] border border-border bg-card p-5">
+            <LoadingState label="Loading staff member…" />
+          </div>
+        ) : null}
 
-          {staffQuery.isError ? (
+        {staffQuery.isError ? (
+          <div className="rounded-[14px] border border-border bg-card p-5">
             <EmptyState
               title="Could not load this staff member"
               description={apiErrorText(staffQuery.error)}
               action={
-                <Link to="/staff" className="text-sm text-primary hover:underline">
+                <Link to="/staff" className="text-sm font-medium text-sls-green hover:underline">
                   Back to staff directory
                 </Link>
               }
             />
-          ) : null}
+          </div>
+        ) : null}
 
-          {mode === "create" || member ? (
-            <StaffForm
-              key={member?.updatedAt ?? "new"}
-              mode={mode}
-              initial={member ? staffToForm(member) : emptyStaffForm}
-              staffId={staffId || undefined}
-              login={{ loginId: member?.loginId ?? null, loginActive: member?.loginActive ?? null }}
-              submitting={mutation.isPending}
-              error={error}
-              onSubmit={(values) => mutation.mutate(values)}
-              onCancel={() => navigate("/staff")}
-            />
-          ) : null}
-        </CardContent>
-      </Card>
+        {mode === "create" || member ? (
+          <StaffForm
+            key={member?.updatedAt ?? "new"}
+            mode={mode}
+            initial={member ? staffToForm(member) : emptyStaffForm}
+            staffId={staffId || undefined}
+            login={{ loginId: member?.loginId ?? null, loginActive: member?.loginActive ?? null }}
+            submitting={mutation.isPending}
+            error={error}
+            onSubmit={(values) => mutation.mutate(values)}
+            onCancel={() => navigate("/staff")}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

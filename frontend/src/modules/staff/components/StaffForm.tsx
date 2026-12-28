@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { StaffPicker } from "@/components/StaffPicker";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -116,6 +116,18 @@ export function staffFormToUpdate(values: StaffFormValues): UpdateStaffInput {
   };
 }
 
+const inputClass = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+const selectClass = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5">
+      <legend className="px-1 font-serif text-[17px] font-semibold">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
 interface StaffFormProps {
   mode: "create" | "edit";
   initial: StaffFormValues;
@@ -152,169 +164,93 @@ export function StaffForm({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Full name" htmlFor="fullName">
-          <Input
-            id="fullName"
-            value={values.fullName}
-            onChange={(event) => set("fullName", event.target.value)}
-            maxLength={120}
-            required
-          />
-        </Field>
-        <Field label="Work email" htmlFor="email">
-          <Input
-            id="email"
-            type="email"
-            value={values.email}
-            onChange={(event) => set("email", event.target.value)}
-            maxLength={200}
-            required
-          />
-        </Field>
-        <Field label="Employee code" htmlFor="employeeCode">
-          <Input
-            id="employeeCode"
-            value={values.employeeCode}
-            onChange={(event) => set("employeeCode", event.target.value)}
-            maxLength={40}
-          />
-        </Field>
-        <Field label="Phone" htmlFor="phone">
-          <Input
-            id="phone"
-            value={values.phone}
-            onChange={(event) => set("phone", event.target.value)}
-            maxLength={20}
-          />
-        </Field>
-        <Field label="Role" htmlFor="role">
-          <Select
-            id="role"
-            value={values.role}
-            onChange={(event) => set("role", event.target.value as StaffRole)}
-          >
-            {STAFF_ROLES.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABELS[role]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Team" htmlFor="teamId">
-          <Select id="teamId" value={values.teamId} onChange={(event) => set("teamId", event.target.value)}>
-            <option value="">No team</option>
-            {teams.data?.data.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Reports to (TL)" htmlFor="tlStaffId">
-          <StaffPicker
-            id="tlStaffId"
-            value={values.tlStaffId}
-            onChange={(staffIdValue) => set("tlStaffId", staffIdValue)}
-            excludeStaffId={staffId}
-          />
-        </Field>
-        <Field label="Joined on" htmlFor="joinedOn">
-          <Input
-            id="joinedOn"
-            type="date"
-            value={values.joinedOn}
-            onChange={(event) => set("joinedOn", event.target.value)}
-          />
-        </Field>
-        <Field label="Skills" htmlFor="skills" hint="Comma separated, e.g. GST, TDS" className="sm:col-span-2">
-          <Input
-            id="skills"
-            value={values.skills}
-            onChange={(event) => set("skills", event.target.value)}
-            maxLength={500}
-          />
-        </Field>
-        {mode === "edit" ? (
-          <Field label="Status" htmlFor="status">
-            <Select
-              id="status"
-              value={values.status}
-              onChange={(event) => set("status", event.target.value as StaffStatus)}
-            >
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive — keeps history, cannot be assigned new work</option>
+      <Section title="Personal details">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Full name" htmlFor="fullName">
+            <Input id="fullName" value={values.fullName} onChange={(e) => set("fullName", e.target.value)} maxLength={120} required className={inputClass} placeholder="e.g. Meera Iyer" />
+          </Field>
+          <Field label="Work email" htmlFor="email">
+            <Input id="email" type="email" value={values.email} onChange={(e) => set("email", e.target.value)} maxLength={200} required className={inputClass} placeholder="name@sls.local" autoComplete="email" />
+          </Field>
+          <Field label="Employee code" htmlFor="employeeCode">
+            <Input id="employeeCode" value={values.employeeCode} onChange={(e) => set("employeeCode", e.target.value)} maxLength={40} className={inputClass} placeholder="Optional" />
+          </Field>
+          <Field label="Phone" htmlFor="phone">
+            <Input id="phone" value={values.phone} onChange={(e) => set("phone", e.target.value)} maxLength={20} className={inputClass} placeholder="Optional" autoComplete="tel" />
+          </Field>
+        </div>
+      </Section>
+
+      <Section title="Employment">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Role" htmlFor="role">
+            <Select id="role" value={values.role} onChange={(e) => set("role", e.target.value as StaffRole)} className={selectClass}>
+              {STAFF_ROLES.map((role) => (<option key={role} value={role}>{ROLE_LABELS[role]}</option>))}
             </Select>
           </Field>
-        ) : null}
-      </div>
+          <Field label="Team" htmlFor="teamId">
+            <Select id="teamId" value={values.teamId} onChange={(e) => set("teamId", e.target.value)} className={selectClass}>
+              <option value="">No team</option>
+              {teams.data?.data.map((team) => (<option key={team.id} value={team.id}>{team.name}</option>))}
+            </Select>
+          </Field>
+          <Field label="Reports to (TL)" htmlFor="tlStaffId">
+            <StaffPicker id="tlStaffId" value={values.tlStaffId} onChange={(v) => set("tlStaffId", v)} excludeStaffId={staffId} />
+          </Field>
+          <Field label="Joined on" htmlFor="joinedOn">
+            <Input id="joinedOn" type="date" value={values.joinedOn} onChange={(e) => set("joinedOn", e.target.value)} className={inputClass} />
+          </Field>
+          <Field label="Skills" htmlFor="skills" hint="Comma separated, e.g. GST, TDS" className="sm:col-span-2">
+            <Input id="skills" value={values.skills} onChange={(e) => set("skills", e.target.value)} maxLength={500} className={inputClass} placeholder="GST, TDS, ROC" />
+          </Field>
+          {mode === "edit" ? (
+            <Field label="Status" htmlFor="status" hint="Inactive staff keep their history but cannot be assigned new work." className="sm:col-span-2">
+              <Select id="status" value={values.status} onChange={(e) => set("status", e.target.value as StaffStatus)} className={selectClass}>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </Select>
+            </Field>
+          ) : null}
+        </div>
+      </Section>
 
       {mode === "create" ? (
-        <fieldset className="flex flex-col gap-3 rounded-lg border p-4">
-          <legend className="px-1 text-sm font-semibold">Login access</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={values.createLogin}
-              onChange={(event) => set("createLogin", event.target.checked)}
-            />
+        <Section title="Login access">
+          <label className="flex items-center gap-2.5 text-[13.5px] font-medium">
+            <input type="checkbox" checked={values.createLogin} onChange={(e) => set("createLogin", e.target.checked)} className="size-4 accent-sls-green" />
             Create a login account for this staff member
           </label>
           {values.createLogin ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Login ID" htmlFor="loginId">
-                <Input
-                  id="loginId"
-                  value={values.loginId}
-                  onChange={(event) => set("loginId", event.target.value)}
-                  minLength={3}
-                  maxLength={60}
-                  autoComplete="off"
-                  required
-                />
+                <Input id="loginId" value={values.loginId} onChange={(e) => set("loginId", e.target.value)} minLength={3} maxLength={60} autoComplete="off" required className={inputClass} placeholder="e.g. meera" />
               </Field>
               <Field label="Temporary password" htmlFor="password" hint="They must change it at first sign-in.">
-                <Input
-                  id="password"
-                  type="password"
-                  value={values.password}
-                  onChange={(event) => set("password", event.target.value)}
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  required
-                />
+                <Input id="password" type="password" value={values.password} onChange={(e) => set("password", e.target.value)} minLength={8} maxLength={128} autoComplete="new-password" required className={inputClass} />
               </Field>
             </div>
           ) : null}
-        </fieldset>
+        </Section>
       ) : (
-        <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+        <div className="rounded-[14px] border border-dashed border-border bg-secondary/40 px-4 py-3 text-[13px] text-muted-foreground">
           {login?.loginId ? (
-            <>
-              Login: <span className="font-medium text-foreground">{login.loginId}</span>
-              {login.loginActive === false ? " (inactive)" : ""}
-            </>
+            <>Login: <span className="font-semibold text-foreground">{login.loginId}</span>{login.loginActive === false ? <span className="text-[#8A6A33]"> (inactive)</span> : null}</>
           ) : (
             "No login account is linked to this staff member."
           )}
-        </p>
+        </div>
       )}
 
       {error ? (
-        <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
+        <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={submitting}>
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting} className="h-10 rounded-[10px] px-4 text-[13.5px]">Cancel</Button>
+        <Button type="submit" disabled={submitting} className="h-10 rounded-[10px] px-5 text-[13.5px]">
           {submitting ? "Saving…" : mode === "create" ? "Add staff member" : "Save changes"}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
-          Cancel
         </Button>
       </div>
     </form>
-  );
+);
 }
