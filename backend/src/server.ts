@@ -23,6 +23,11 @@ export function createApp(): Express {
 
   app.disable("x-powered-by");
 
+   // Keep-alive for cron-job.org: no login, no database, not logged
+  app.get("/ping", (_req: Request, res: Response) => {
+    res.status(200).type("text/plain").send("ok");
+  });
+
   app.use(
     pinoHttp({
       logger,
