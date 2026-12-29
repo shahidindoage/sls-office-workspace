@@ -1,11 +1,11 @@
 import {
-  Briefcase,
-  CheckSquare,
-  LayoutDashboard,
-  ListChecks,
+  Building,
+  CalendarCheck,
+  IdCard,
+  ListTodo,
+  Network,
   Settings,
-  Users,
-  UsersRound,
+  LayoutDashboard,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/auth";
@@ -30,7 +30,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Work",
     items: [
       { label: "My Day", to: "/", icon: LayoutDashboard, roles: STAFF },
-      { label: "To-do Tasks", to: "/tasks", icon: CheckSquare, roles: STAFF },
+      { label: "To-do Tasks", to: "/tasks", icon: ListTodo, roles: STAFF },
       // Recurring Work (1.7) and Reminders (2.1) appear here once those pages exist.
       // Hidden for now so the sidebar never links to a missing page.
     ],
@@ -38,7 +38,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Clients",
     items: [
-      { label: "Clients", to: "/clients", icon: Briefcase, roles: STAFF },
+      { label: "Clients", to: "/clients", icon: Building, roles: STAFF },
       // Documents (1.4 API exists, no page yet) and Onboarding / Compliance (Phase 2)
       // appear here once their pages exist.
     ],
@@ -47,15 +47,15 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "People",
     items: [
       // Module 1.2: everyone sees the directory; Team Members get names only.
-      { label: "Staff", to: "/staff", icon: Users, roles: STAFF },
-      { label: "Teams", to: "/teams", icon: UsersRound, roles: STAFF },
+      { label: "Staff", to: "/staff", icon: IdCard, roles: STAFF },
+      { label: "Teams", to: "/teams", icon: Network, roles: STAFF },
       // HR & Leave (Phase 3) appears here once built.
     ],
   },
   {
     title: "Masters",
     items: [
-      { label: "Services", to: "/services", icon: ListChecks, roles: STAFF },
+      { label: "Services", to: "/services", icon: CalendarCheck, roles: STAFF },
       { label: "Settings", to: "/settings", icon: Settings, roles: ["PARTNER", "HR_ADMIN"] },
     ],
   },

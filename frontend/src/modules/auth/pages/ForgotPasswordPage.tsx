@@ -32,14 +32,14 @@ export function ForgotPasswordPage() {
   return (
     <AuthShell
       eyebrow="Account recovery"
-      title={<>Forgot your password?<br /><em className="font-normal italic">We&rsquo;ll get you back in.</em></>}
-      lede="Enter your login ID and we will send a secure reset link to the email on your account. The link stays valid briefly and can only be used once."
+      title={<>Forgot password?<br /><span className="text-sls-lime">Reset it in minutes.</span></>}
+      lede="Enter your login ID. We will email you a secure, one-time reset link."
       heroChildren={(
         <AuthHeroList
           items={[
-            { title: "One link, used once", body: "Your reset link opens a single secure page — it cannot be reused." },
-            { title: "No account? No problem", body: "If the login ID exists, a link is on its way. Either way, you will see the same confirmation." },
-            { title: "Sessions sign out", body: "When the password is reset, other active sessions are signed out automatically." },
+            { title: "One-time link", body: "Your reset link works once only." },
+            { title: "No account? No problem", body: "You will see the same confirmation either way." },
+            { title: "Sessions sign out", body: "Other sessions end automatically when you reset." },
           ]}
         />
       )}
@@ -47,15 +47,15 @@ export function ForgotPasswordPage() {
       {sent ? (
         <div>
           <AuthHeading title="Check your email">Reset link sent</AuthHeading>
-          <p className="mt-4 flex gap-3 rounded-[12px] border border-sls-green/25 bg-sls-green/[0.05] px-4 py-3.5 text-sm leading-relaxed text-secondary-foreground">
-            <MailCheck className="mt-[1px] size-5 shrink-0 text-sls-green" aria-hidden="true" />
+          <p className="mt-4 flex gap-3 rounded-[12px] border border-sls-lime/70 bg-sls-lime/[0.15] px-4 py-3.5 text-sm leading-relaxed text-black">
+            <MailCheck className="mt-[1px] size-5 shrink-0 text-black" aria-hidden="true" />
             <span>
               If an account exists for that login ID, a reset link has been sent to its email.
             </span>
           </p>
           <Link
             to="/login"
-            className="mt-[18px] block w-fit text-[13.5px] text-muted-foreground transition-colors hover:text-foreground hover:underline"
+            className="mt-[18px] block w-fit text-[13.5px] text-muted-foreground transition-colors hover:text-black hover:underline"
           >
             Back to sign in
           </Link>
@@ -73,7 +73,7 @@ export function ForgotPasswordPage() {
             <div className="relative">
               <User
                 aria-hidden="true"
-                className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8B857A]"
+                className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8a8a8a]"
               />
               <Input
                 id="loginId"
@@ -94,14 +94,14 @@ export function ForgotPasswordPage() {
           <Button
             type="submit"
             disabled={submitting}
-            className="mt-5 h-12 w-full rounded-[10px] text-[15px] font-semibold tracking-[0.01em] active:translate-y-px"
+            className="mt-5 h-12 w-full rounded-full bg-sls-lime text-black hover:bg-sls-lime-hover text-[15px] font-bold uppercase tracking-[0.06em] active:translate-y-px"
           >
             {submitting ? "Sending…" : "Send reset link"}
           </Button>
 
           <Link
             to="/login"
-            className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-foreground hover:underline"
+            className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-black hover:underline"
           >
             Back to sign in
           </Link>

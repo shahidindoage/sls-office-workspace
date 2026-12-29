@@ -58,11 +58,11 @@ export function ChangePasswordPage() {
     <div className="mx-auto flex min-h-[60vh] w-full max-w-md items-center justify-center">
       <section className="w-full rounded-[14px] border border-border bg-card p-5 sm:p-6">
         <div className="mb-4 flex items-start gap-3">
-          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sls-green/10 text-sls-green">
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sls-lime/25 text-black">
             <KeyRound className="size-4" />
           </span>
           <div className="min-w-0">
-            <h1 className="font-serif text-[21px] font-semibold leading-tight">Change password</h1>
+            <h1 className="text-[21px] font-bold leading-tight">Change password</h1>
             <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
               {user?.mustChangePassword
                 ? "You must change your password before continuing."
@@ -72,7 +72,7 @@ export function ChangePasswordPage() {
         </div>
 
         <form onSubmit={onSubmit} noValidate className="flex flex-col">
-          <span aria-hidden="true" className="mb-4 block h-[3px] w-[42px] bg-sls-brass" />
+          <span aria-hidden="true" className="mb-4 block h-[3px] w-[42px] bg-sls-lime" />
           <div>
             <label htmlFor="currentPassword" className={authLabelClass}>
               Current password
@@ -126,7 +126,7 @@ export function ChangePasswordPage() {
           <Button
             type="submit"
             disabled={submitting}
-            className="mt-5 h-11 w-full rounded-[10px] text-[14.5px] font-semibold tracking-[0.01em] active:translate-y-px"
+            className="mt-5 h-11 w-full rounded-full bg-sls-lime text-black hover:bg-sls-lime-hover text-[14.5px] font-bold uppercase tracking-[0.06em] active:translate-y-px"
           >
             {submitting ? "Saving…" : "Change password"}
           </Button>

@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { APP_TIMEZONE } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
+const LOGO_URL = "https://slsco.in/Image/web-logo.png";
+
 const HERO_IMAGES = [
   "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1800&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1431540015161-0bf868a2d407?q=80&w=1800&auto=format&fit=crop",
@@ -32,14 +34,14 @@ export function HeroClock() {
   }, []);
 
   return (
-    <div className="mt-8 hidden items-baseline gap-4 border-t border-sls-cream/20 pt-5 motion-safe:animate-[sls-rise_0.8s_cubic-bezier(0.22,0.61,0.36,1)_0.58s_both] lg:flex">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sls-cream/60">
+    <div className="mt-8 hidden items-baseline gap-4 border-t border-white/20 pt-5 motion-safe:animate-[sls-rise_0.8s_cubic-bezier(0.22,0.61,0.36,1)_0.58s_both] lg:flex">
+      <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/60">
         Local time · IST
       </span>
-      <span className="text-xl font-semibold tabular-nums tracking-wide text-sls-cream">
+      <span className="text-xl font-bold tabular-nums tracking-wide text-white">
         {clockTimeFormatter.format(now)} IST
       </span>
-      <span className="ml-auto text-[12.5px] text-sls-cream/70">
+      <span className="ml-auto text-[12.5px] text-white/70">
         {clockDateFormatter.format(now)}
       </span>
     </div>
@@ -60,6 +62,26 @@ interface AuthHeroProps {
   children?: ReactNode;
 }
 
+/** Real SLS & CO logo (same reduced size as Login), text fallback if it fails. */
+function HeroLogo() {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span className="text-[15px] font-bold uppercase tracking-[0.14em] text-white">
+        SLS &amp; Co
+      </span>
+    );
+  }
+  return (
+    <img
+      src={LOGO_URL}
+      alt="SLS and Co — Chartered Accountants"
+      onError={() => setFailed(true)}
+      className="h-12 w-auto sm:h-14"
+    />
+  );
+}
+
 /** Dark green hero panel of the split auth layout — identical to the login page's. */
 export function AuthHero({ eyebrow, title, lede, children }: AuthHeroProps) {
   const [heroSrcIndex, setHeroSrcIndex] = useState(0);
@@ -68,7 +90,7 @@ export function AuthHero({ eyebrow, title, lede, children }: AuthHeroProps) {
   return (
     <section
       aria-label="About SLS Office Workspace"
-      className="no-scrollbar relative isolate overflow-hidden bg-[linear-gradient(160deg,#14382B_0%,#0B2118_55%,#071710_100%)] text-sls-cream lg:overflow-y-auto"
+      className="no-scrollbar relative isolate overflow-hidden bg-[#0b0b0b] text-white lg:overflow-y-auto"
     >
       <div className="relative flex min-h-full flex-col p-7 sm:p-10 lg:p-[52px]">
       {!heroFailed ? (
@@ -83,30 +105,24 @@ export function AuthHero({ eyebrow, title, lede, children }: AuthHeroProps) {
             }
           }}
           loading="eager"
-          className="absolute inset-0 h-full w-full object-cover brightness-[0.92] saturate-[0.8] contrast-[1.03] motion-safe:animate-[sls-hero-zoom_1.8s_cubic-bezier(0.22,0.61,0.36,1)_both]"
+          className="absolute inset-0 h-full w-full object-cover brightness-[0.5] contrast-[1.05] motion-safe:animate-[sls-hero-zoom_1.8s_cubic-bezier(0.22,0.61,0.36,1)_both]"
         />
       ) : null}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[radial-gradient(900px_520px_at_88%_-6%,rgba(169,133,72,0.16),transparent_62%),linear-gradient(198deg,rgba(11,29,21,0.34)_0%,rgba(11,29,21,0.52)_52%,rgba(7,20,14,0.9)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.35)_40%,rgba(0,0,0,0.88)_100%)]"
       />
       <div aria-hidden="true" className="sls-grain absolute inset-0 opacity-[0.08]" />
 
       <div className="relative flex flex-1 flex-col">
-        <div className={cn("flex items-center gap-3", riseClass)} style={riseStyle("0.05s")}>
-          <span
-            aria-hidden="true"
-            className="grid size-[37px] shrink-0 place-items-center rounded-full border border-sls-cream/50 text-[11px] font-semibold tracking-[0.09em] text-sls-cream"
-          >
-            SLS
-          </span>
-          <span className="text-[15px] font-semibold tracking-[0.01em]">Office Workspace</span>
+        <div className={cn("flex items-center", riseClass)} style={riseStyle("0.05s")}>
+          <HeroLogo />
         </div>
 
         <div className="mt-6 max-w-[560px] lg:mt-16">
           <p
             className={cn(
-              "m-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-sls-brass-bright",
+              "m-0 text-[11px] font-bold uppercase tracking-[0.24em] text-sls-lime",
               riseClass,
             )}
             style={riseStyle("0.12s")}
@@ -115,7 +131,7 @@ export function AuthHero({ eyebrow, title, lede, children }: AuthHeroProps) {
           </p>
           <h1
             className={cn(
-              "mt-4 font-serif text-4xl leading-[1.06] font-medium tracking-[-0.012em] text-[#F4F1E8] sm:text-[51px]",
+              "mt-4 text-4xl font-bold uppercase leading-[1.08] tracking-[0.01em] text-white sm:text-[48px]",
               riseClass,
             )}
             style={riseStyle("0.18s")}
@@ -124,7 +140,7 @@ export function AuthHero({ eyebrow, title, lede, children }: AuthHeroProps) {
           </h1>
           <p
             className={cn(
-              "mt-4 max-w-[46ch] text-[15.5px] leading-relaxed text-sls-cream/80",
+              "mt-4 max-w-[46ch] text-[15.5px] leading-relaxed text-white/75",
               riseClass,
             )}
             style={riseStyle("0.26s")}
@@ -146,9 +162,9 @@ export function AuthHero({ eyebrow, title, lede, children }: AuthHeroProps) {
 
 /** Field label / input classes matching the login form, shared by all auth forms. */
 export const authLabelClass =
-  "mb-[7px] block text-[11.5px] font-semibold uppercase tracking-[0.11em] text-[#57534A]";
+  "mb-[7px] block text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#4b4b4b]";
 export const authInputClass =
-  "h-12 rounded-[10px] border-border bg-card text-[15px] shadow-none focus-visible:ring-sls-green";
+  "h-12 rounded-[10px] border-black/20 bg-white text-[15px] shadow-none focus-visible:ring-sls-lime";
 
 interface AuthShellProps {
   eyebrow: string;
@@ -167,12 +183,12 @@ interface AuthShellProps {
  */
 export function AuthShell({ eyebrow, title, lede, heroChildren, children }: AuthShellProps) {
   return (
-    <div className="no-scrollbar grid h-dvh overflow-y-auto bg-background [grid-auto-rows:max-content] lg:grid-cols-[minmax(480px,1.06fr)_minmax(420px,0.94fr)] lg:grid-rows-1 lg:overflow-hidden">
+    <div className="no-scrollbar grid h-dvh overflow-y-auto bg-white [grid-auto-rows:max-content] lg:grid-cols-[minmax(480px,1.06fr)_minmax(420px,0.94fr)] lg:grid-rows-1 lg:overflow-hidden">
       <AuthHero eyebrow={eyebrow} title={title} lede={lede}>
         {heroChildren}
       </AuthHero>
 
-      <section className="no-scrollbar relative flex flex-col border-l-0 bg-background lg:overflow-y-auto lg:border-l lg:border-foreground/[0.08]">
+      <section className="no-scrollbar relative flex flex-col border-l-0 bg-white lg:overflow-y-auto lg:border-l lg:border-black/10">
         <div className="relative grid flex-1 place-items-center px-6 py-12 sm:px-10 lg:px-16">
           <span aria-hidden="true" className="absolute left-6 top-5 hidden text-[15px] text-[#C9C3B2] lg:block">
             +
@@ -181,14 +197,14 @@ export function AuthShell({ eyebrow, title, lede, heroChildren, children }: Auth
             +
           </span>
           <div className="w-full max-w-[396px] motion-safe:animate-[sls-rise_0.7s_cubic-bezier(0.22,0.61,0.36,1)_0.12s_both]">
-            <span aria-hidden="true" className="mb-5 block h-[3px] w-[42px] bg-sls-brass" />
+            <span aria-hidden="true" className="mb-5 block h-[3px] w-[42px] bg-sls-lime" />
             {children}
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4 text-[12.5px] text-[#7B7668] sm:px-10 lg:px-16">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 px-6 py-4 text-[12.5px] text-muted-foreground sm:px-10 lg:px-16">
           <span>Times shown in IST ({APP_TIMEZONE})</span>
-          <span>© {new Date().getFullYear()} SLS</span>
+          <span>© {new Date().getFullYear()} SLS &amp; Co</span>
         </footer>
       </section>
     </div>
@@ -199,7 +215,7 @@ export function AuthShell({ eyebrow, title, lede, heroChildren, children }: Auth
 export function AuthHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <>
-      <h2 className="m-0 font-serif text-[27px] font-semibold tracking-[-0.01em]">{title}</h2>
+      <h2 className="m-0 text-[28px] font-bold tracking-[0.01em]">{title}</h2>
       {children ? (
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{children}</p>
       ) : null}
@@ -221,27 +237,27 @@ export function AuthError({ children }: { children: ReactNode }) {
 export function AuthSuccess({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="status" className="mt-4 rounded-md border border-sls-green/30 bg-sls-green/[0.06] px-3 py-2 text-sm text-sls-green-deep">
+    <p role="status" className="mt-4 rounded-md border border-sls-lime/70 bg-sls-lime/[0.15] px-3 py-2 text-sm text-black">
       {children}
     </p>
   );
 }
-/** Numbered brass list under the hero lede — same styling as Login's features. */
+/** Numbered lime list under the hero lede — same styling as Login's features. */
 export function AuthHeroList({ items }: { items: { title: string; body: string }[] }) {
   return (
     <ul className="mt-10 hidden list-none gap-0 p-0 lg:mt-14 lg:block">
       {items.map((item, index) => (
         <li
           key={item.title}
-          className={cn("flex items-baseline gap-[18px] border-t border-sls-cream/15 py-[15px] last:border-b", riseClass)}
+          className={cn("flex items-baseline gap-[18px] border-t border-white/15 py-[15px] last:border-b", riseClass)}
           style={riseStyle((0.34 + index * 0.08).toFixed(2) + "s")}
         >
-          <span aria-hidden="true" className="w-[26px] shrink-0 font-serif text-[15px] text-sls-brass-bright italic">
+          <span aria-hidden="true" className="w-[26px] shrink-0 text-[13px] font-bold text-sls-lime">
             {String(index + 1).padStart(2, "0")}
           </span>
           <span>
-            <span className="block text-[15px] font-semibold text-[#F4F1E8]">{item.title}</span>
-            <span className="mt-[3px] block text-[13.5px] leading-relaxed text-sls-cream/70">{item.body}</span>
+            <span className="block text-[15px] font-bold text-white">{item.title}</span>
+            <span className="mt-[3px] block text-[13.5px] leading-relaxed text-white/70">{item.body}</span>
           </span>
         </li>
       ))}

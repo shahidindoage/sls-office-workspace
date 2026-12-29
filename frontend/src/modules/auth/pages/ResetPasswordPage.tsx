@@ -51,7 +51,7 @@ export function ResetPasswordPage() {
   return (
     <AuthShell
       eyebrow="Account recovery"
-      title={<>Almost there.<br /><em className="font-normal italic">One secure step left.</em></>}
+      title={<>Almost there.<br /><span className="text-sls-lime">One secure step left.</span></>}
       lede="Choose a new password for your account. Once it is set, any existing sign-in sessions will be signed out — you will sign in again with the new password."
       heroChildren={(
         <AuthHeroList
@@ -66,13 +66,13 @@ export function ResetPasswordPage() {
       {done ? (
         <div>
           <AuthHeading title="Password reset">All done</AuthHeading>
-          <p className="mt-4 flex gap-3 rounded-[12px] border border-sls-green/25 bg-sls-green/[0.05] px-4 py-3.5 text-sm leading-relaxed text-secondary-foreground">
-            <CheckCircle2 className="mt-[1px] size-5 shrink-0 text-sls-green" aria-hidden="true" />
+          <p className="mt-4 flex gap-3 rounded-[12px] border border-sls-lime/70 bg-sls-lime/[0.15] px-4 py-3.5 text-sm leading-relaxed text-black">
+            <CheckCircle2 className="mt-[1px] size-5 shrink-0 text-black" aria-hidden="true" />
             <span>Your password has been reset. You can now sign in with your new password.</span>
           </p>
           <Link
             to="/login"
-            className="mt-[18px] block w-fit text-[13.5px] text-muted-foreground transition-colors hover:text-foreground hover:underline"
+            className="mt-[18px] block w-fit text-[13.5px] text-muted-foreground transition-colors hover:text-black hover:underline"
           >
             Go to sign in
           </Link>
@@ -88,7 +88,7 @@ export function ResetPasswordPage() {
               New password
             </label>
             <div className="relative">
-              <Lock aria-hidden="true" className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8B857A]" />
+              <Lock aria-hidden="true" className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8a8a8a]" />
               <Input
                 id="newPassword"
                 type="password"
@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
               Confirm new password
             </label>
             <div className="relative">
-              <Lock aria-hidden="true" className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8B857A]" />
+              <Lock aria-hidden="true" className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8a8a8a]" />
               <Input
                 id="confirmPassword"
                 type="password"
@@ -132,14 +132,14 @@ export function ResetPasswordPage() {
           <Button
             type="submit"
             disabled={submitting}
-            className="mt-5 h-12 w-full rounded-[10px] text-[15px] font-semibold tracking-[0.01em] active:translate-y-px"
+            className="mt-5 h-12 w-full rounded-full bg-sls-lime text-black hover:bg-sls-lime-hover text-[15px] font-bold uppercase tracking-[0.06em] active:translate-y-px"
           >
             {submitting ? "Resetting…" : "Reset password"}
           </Button>
 
           <Link
             to="/login"
-            className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-foreground hover:underline"
+            className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-black hover:underline"
           >
             Back to sign in
           </Link>

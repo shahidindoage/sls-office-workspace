@@ -9,19 +9,15 @@ import { APP_TIMEZONE } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 /**
- * Sign-in page — split layout ported from design/login.html:
- * dark green hero (brand story, feature list, live IST clock) on the left,
- * ivory form panel on the right. Form behaviour is unchanged from the old
- * page: same login call, same error handling, same redirects.
- *
- * Notes vs the design file:
- * - The "Keep me signed in" checkbox is omitted — the session cookie is
- *   server-side with idle + absolute expiry (Module 1.1), so there is no
- *   remember-me option to send.
- * - Privacy / Terms footer links are omitted for the same reason: no pages.
- * - The hero photo uses the same Unsplash URL + fallback as the design;
- *   the green gradient remains if the image cannot load.
+ * Sign-in page — slsco.in style: white/black layout, lime #CCFF66 accent,
+ * Century Gothic type, real SLS & CO logo. Dark photo hero on the left
+ * ("at a glance" band like the homepage), clean white form panel right.
+ * Behaviour is unchanged: same login call, errors, caps-lock warning,
+ * Staff/Client toggle and redirects. Left/right panels scroll separately
+ * on desktop; stacked single scroll on mobile.
  */
+
+const LOGO_URL = "https://slsco.in/Image/web-logo.png";
 
 const HERO_IMAGES = [
   "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1800&auto=format&fit=crop",
@@ -76,14 +72,14 @@ function HeroClock() {
   }, []);
 
   return (
-    <div className="mt-8 hidden items-baseline gap-4 border-t border-sls-cream/20 pt-5 motion-safe:animate-[sls-rise_0.8s_cubic-bezier(0.22,0.61,0.36,1)_0.58s_both] lg:flex">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sls-cream/60">
+    <div className="mt-8 hidden items-baseline gap-4 border-t border-white/20 pt-5 motion-safe:animate-[sls-rise_0.8s_cubic-bezier(0.22,0.61,0.36,1)_0.58s_both] lg:flex">
+      <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/60">
         Local time · IST
       </span>
-      <span className="text-xl font-semibold tabular-nums tracking-wide text-sls-cream">
+      <span className="text-xl font-bold tabular-nums tracking-wide text-white">
         {clockTimeFormatter.format(now)} IST
       </span>
-      <span className="ml-auto text-[12.5px] text-sls-cream/70">
+      <span className="ml-auto text-[12.5px] text-white/70">
         {clockDateFormatter.format(now)}
       </span>
     </div>
@@ -112,6 +108,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [heroSrcIndex, setHeroSrcIndex] = useState(0);
   const [heroFailed, setHeroFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   useEffect(() => {
     loginIdRef.current?.focus();
@@ -146,128 +143,126 @@ export function LoginPage() {
   const featureDelay = (index: number) => (0.34 + index * 0.08).toFixed(2) + "s";
 
   return (
-    <div className="no-scrollbar grid h-dvh overflow-y-auto bg-background [grid-auto-rows:max-content] lg:grid-cols-[minmax(480px,1.06fr)_minmax(420px,0.94fr)] lg:grid-rows-1 lg:overflow-hidden">
+    <div className="no-scrollbar grid h-dvh overflow-y-auto bg-white [grid-auto-rows:max-content] lg:grid-cols-[minmax(480px,1.06fr)_minmax(420px,0.94fr)] lg:grid-rows-1 lg:overflow-hidden">
       <section
-        aria-label="About SLS Office Workspace"
-        className="no-scrollbar relative isolate overflow-hidden bg-[linear-gradient(160deg,#14382B_0%,#0B2118_55%,#071710_100%)] text-sls-cream lg:overflow-y-auto"
+        aria-label="About SLS and Co"
+        className="no-scrollbar relative isolate overflow-hidden bg-[#0b0b0b] text-white lg:overflow-y-auto"
       >
         <div className="relative flex min-h-full flex-col p-7 sm:p-10 lg:p-[52px]">
-      {!heroFailed ? (
-          <img
-            src={HERO_IMAGES[heroSrcIndex]}
-            alt="Contemporary office architecture"
-            onError={() => {
-              if (heroSrcIndex < HERO_IMAGES.length - 1) {
-                setHeroSrcIndex((i) => i + 1);
-              } else {
-                setHeroFailed(true);
-              }
-            }}
-            loading="eager"
-            className="absolute inset-0 h-full w-full object-cover brightness-[0.92] saturate-[0.8] contrast-[1.03] motion-safe:animate-[sls-hero-zoom_1.8s_cubic-bezier(0.22,0.61,0.36,1)_both]"
+          {!heroFailed ? (
+            <img
+              src={HERO_IMAGES[heroSrcIndex]}
+              alt="Contemporary office architecture"
+              onError={() => {
+                if (heroSrcIndex < HERO_IMAGES.length - 1) {
+                  setHeroSrcIndex((i) => i + 1);
+                } else {
+                  setHeroFailed(true);
+                }
+              }}
+              loading="eager"
+              className="absolute inset-0 h-full w-full object-cover brightness-[0.5] contrast-[1.05] motion-safe:animate-[sls-hero-zoom_1.8s_cubic-bezier(0.22,0.61,0.36,1)_both]"
+            />
+          ) : null}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.35)_40%,rgba(0,0,0,0.88)_100%)]"
           />
-        ) : null}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(900px_520px_at_88%_-6%,rgba(169,133,72,0.16),transparent_62%),linear-gradient(198deg,rgba(11,29,21,0.34)_0%,rgba(11,29,21,0.52)_52%,rgba(7,20,14,0.9)_100%)]"
-        />
-        <div aria-hidden="true" className="sls-grain absolute inset-0 opacity-[0.08]" />
+          <div aria-hidden="true" className="sls-grain absolute inset-0 opacity-[0.08]" />
 
-        <div className="relative flex flex-1 flex-col">
-          <div className={cn("flex items-center gap-3", riseClass)} style={riseStyle("0.05s")}>
-            <span
-              aria-hidden="true"
-              className="grid size-[37px] shrink-0 place-items-center rounded-full border border-sls-cream/50 text-[11px] font-semibold tracking-[0.09em] text-sls-cream"
-            >
-              SLS
-            </span>
-            <span className="text-[15px] font-semibold tracking-[0.01em]">Office Workspace</span>
-          </div>
+          <div className="relative flex flex-1 flex-col">
+            <div className={cn("flex items-center gap-3", riseClass)} style={riseStyle("0.05s")}>
+              {!logoFailed ? (
+                <img
+                  src={LOGO_URL}
+                  alt="SLS and Co — Chartered Accountants"
+                  onError={() => setLogoFailed(true)}
+                  className="h-12 w-auto sm:h-14"
+                />
+              ) : (
+                <span className="text-[15px] font-bold uppercase tracking-[0.14em]">
+                  SLS &amp; Co
+                </span>
+              )}
+            </div>
 
-          <div className="mt-6 max-w-[560px] lg:mt-16">
-            <p
-              className={cn(
-                "m-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-sls-brass-bright",
-                riseClass,
-              )}
-              style={riseStyle("0.12s")}
-            >
-              SLS · Chartered Accountants
-            </p>
-            <h1
-              className={cn(
-                "mt-4 font-serif text-4xl leading-[1.06] font-medium tracking-[-0.012em] text-[#F4F1E8] sm:text-[51px]",
-                riseClass,
-              )}
-              style={riseStyle("0.18s")}
-            >
-              Your practice,
-              <br />
-              <em className="font-normal italic">in perfect order.</em>
-            </h1>
-            <p
-              className={cn(
-                "mt-4 max-w-[46ch] text-[15.5px] leading-relaxed text-sls-cream/80",
-                riseClass,
-              )}
-              style={riseStyle("0.26s")}
-            >
-              One workspace for engagements, compliance, clients and billing — from first
-              onboarding to final collection.
-            </p>
-          </div>
-
-          <ul className="mt-10 hidden list-none gap-0 p-0 lg:mt-14 lg:block">
-            {FEATURES.map((feature, index) => (
-              <li
-                key={feature.num}
+            <div className="mt-8 max-w-[560px] lg:mt-16">
+              <p
                 className={cn(
-                  "flex items-baseline gap-[18px] border-t border-sls-cream/15 py-[15px] last:border-b",
+                  "m-0 text-[11px] font-bold uppercase tracking-[0.24em] text-sls-lime",
                   riseClass,
                 )}
-                style={riseStyle(featureDelay(index))}
+                style={riseStyle("0.12s")}
               >
-                <span
-                  aria-hidden="true"
-                  className="w-[26px] shrink-0 font-serif text-[15px] text-sls-brass-bright italic"
-                >
-                  {feature.num}
-                </span>
-                <span>
-                  <span className="block text-[15px] font-semibold text-[#F4F1E8]">
-                    {feature.title}
-                  </span>
-                  <span className="mt-[3px] block text-[13.5px] leading-relaxed text-sls-cream/70">
-                    {feature.body}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                SLS &amp; Co · Chartered Accountants
+              </p>
+              <h1
+                className={cn(
+                  "mt-4 text-4xl font-bold uppercase leading-[1.08] tracking-[0.01em] text-white sm:text-[48px]",
+                  riseClass,
+                )}
+                style={riseStyle("0.18s")}
+              >
+                Your practice,
+                <br />
+                <span className="text-sls-lime">in perfect order.</span>
+              </h1>
+              <p
+                className={cn(
+                  "mt-4 max-w-[46ch] text-[15.5px] leading-relaxed text-white/75",
+                  riseClass,
+                )}
+                style={riseStyle("0.26s")}
+              >
+                One workspace for engagements, compliance, clients and billing — from first
+                onboarding to final collection.
+              </p>
+            </div>
 
-          <div className="mt-auto pt-8">
-            <HeroClock />
+            <ul className="mt-10 hidden list-none gap-0 p-0 lg:mt-14 lg:block">
+              {FEATURES.map((feature, index) => (
+                <li
+                  key={feature.num}
+                  className={cn(
+                    "flex items-baseline gap-[18px] border-t border-white/15 py-[15px] last:border-b",
+                    riseClass,
+                  )}
+                  style={riseStyle(featureDelay(index))}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-[26px] shrink-0 text-[13px] font-bold text-sls-lime"
+                  >
+                    {feature.num}
+                  </span>
+                  <span>
+                    <span className="block text-[15px] font-bold text-white">
+                      {feature.title}
+                    </span>
+                    <span className="mt-[3px] block text-[13.5px] leading-relaxed text-white/70">
+                      {feature.body}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-auto pt-8">
+              <HeroClock />
+            </div>
           </div>
         </div>
-      </div>
       </section>
 
-      <section className="no-scrollbar relative flex flex-col border-l-0 bg-background lg:overflow-y-auto lg:border-l lg:border-foreground/[0.08]">
+      <section className="no-scrollbar relative flex flex-col border-l-0 bg-white lg:overflow-y-auto lg:border-l lg:border-black/10">
         <div className="relative grid flex-1 place-items-center px-6 py-12 sm:px-10 lg:px-16">
-          <span aria-hidden="true" className="absolute left-6 top-5 hidden text-[15px] text-[#C9C3B2] lg:block">
-            +
-          </span>
-          <span aria-hidden="true" className="absolute bottom-5 right-6 hidden text-[15px] text-[#C9C3B2] lg:block">
-            +
-          </span>
-
           <form
             onSubmit={onSubmit}
             autoComplete="on"
             className="w-full max-w-[396px] motion-safe:animate-[sls-rise_0.7s_cubic-bezier(0.22,0.61,0.36,1)_0.12s_both]"
           >
-            <span aria-hidden="true" className="mb-5 block h-[3px] w-[42px] bg-sls-brass" />
-            <h2 className="m-0 font-serif text-[27px] font-semibold tracking-[-0.01em]">
+            <span aria-hidden="true" className="mb-5 block h-[3px] w-[42px] bg-sls-lime" />
+            <h2 className="m-0 text-[28px] font-bold tracking-[0.01em]">
               Sign in
             </h2>
             <p aria-live="polite" className="mt-2 min-h-11 text-sm leading-relaxed text-muted-foreground">
@@ -277,7 +272,7 @@ export function LoginPage() {
             <div
               role="group"
               aria-label="Account type"
-              className="mt-5 grid grid-cols-2 gap-1 rounded-[11px] border border-border bg-[#ECE8DC] p-1"
+              className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-black/15 bg-[#f3f3f3] p-1"
             >
               {(["STAFF", "CLIENT"] as const).map((tab) => (
                 <button
@@ -286,10 +281,10 @@ export function LoginPage() {
                   aria-pressed={mode === tab}
                   onClick={() => setMode(tab)}
                   className={cn(
-                    "rounded-lg py-2 text-[13.5px] font-semibold transition-all",
+                    "rounded-full py-2 text-[13.5px] font-bold transition-all",
                     mode === tab
-                      ? "bg-foreground text-sls-cream shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "bg-black text-[#ccff66] shadow-sm"
+                      : "text-muted-foreground hover:text-black",
                   )}
                 >
                   {tab === "STAFF" ? "Staff" : "Client"}
@@ -300,14 +295,14 @@ export function LoginPage() {
             <div className="mt-4">
               <label
                 htmlFor="loginId"
-                className="mb-[7px] block text-[11.5px] font-semibold uppercase tracking-[0.11em] text-[#57534A]"
+                className="mb-[7px] block text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#4b4b4b]"
               >
                 Login ID
               </label>
               <div className="relative">
                 <User
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8B857A]"
+                  className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8a8a8a]"
                 />
                 <Input
                   ref={loginIdRef}
@@ -318,7 +313,7 @@ export function LoginPage() {
                   onChange={(e) => setLoginId(e.target.value)}
                   placeholder={mode === "STAFF" ? "e.g. partner" : "e.g. client1"}
                   required
-                  className="h-12 rounded-[10px] border-border bg-card pl-[41px] text-[15px] shadow-none focus-visible:ring-sls-green"
+                  className="h-12 rounded-[10px] border-black/20 bg-white pl-[41px] text-[15px] shadow-none focus-visible:ring-sls-lime"
                 />
               </div>
             </div>
@@ -326,14 +321,14 @@ export function LoginPage() {
             <div className="mt-4">
               <label
                 htmlFor="password"
-                className="mb-[7px] block text-[11.5px] font-semibold uppercase tracking-[0.11em] text-[#57534A]"
+                className="mb-[7px] block text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#4b4b4b]"
               >
                 Password
               </label>
               <div className="relative">
                 <Lock
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8B857A]"
+                  className="pointer-events-none absolute left-[13px] top-1/2 size-[17px] -translate-y-1/2 text-[#8a8a8a]"
                 />
                 <Input
                   id="password"
@@ -346,13 +341,13 @@ export function LoginPage() {
                   onBlur={() => setCapsLock(false)}
                   type={showPassword ? "text" : "password"}
                   required
-                  className="h-12 rounded-[10px] border-border bg-card pl-[41px] pr-11 text-[15px] shadow-none focus-visible:ring-sls-green"
+                  className="h-12 rounded-[10px] border-black/20 bg-white pl-[41px] pr-11 text-[15px] shadow-none focus-visible:ring-sls-lime"
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-1.5 top-1/2 grid size-[35px] -translate-y-1/2 place-items-center rounded-lg text-[#8B857A] transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                  className="absolute right-1.5 top-1/2 grid size-[35px] -translate-y-1/2 place-items-center rounded-lg text-[#8a8a8a] transition-colors hover:bg-black/[0.05] hover:text-black"
                 >
                   {showPassword ? (
                     <EyeOff className="size-[18px]" aria-hidden="true" />
@@ -370,7 +365,7 @@ export function LoginPage() {
             </div>
 
             {error ? (
-              <p className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <p role="alert" className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             ) : null}
@@ -378,13 +373,13 @@ export function LoginPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="mt-5 h-12 w-full gap-2.5 rounded-[10px] text-[15px] font-semibold tracking-[0.01em] active:translate-y-px"
+              className="mt-5 h-12 w-full gap-2.5 rounded-full bg-sls-lime text-[15px] font-bold uppercase tracking-[0.06em] text-black hover:bg-sls-lime-hover active:translate-y-px"
             >
               {submitting ? (
                 <>
                   <span
                     aria-hidden="true"
-                    className="size-4 animate-spin rounded-full border-2 border-sls-cream/35 border-t-sls-cream"
+                    className="size-4 animate-spin rounded-full border-2 border-black/25 border-t-black"
                   />
                   Signing in…
                 </>
@@ -395,16 +390,16 @@ export function LoginPage() {
 
             <Link
               to="/forgot-password"
-              className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-foreground hover:underline"
+              className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-black hover:underline"
             >
               Login help — forgot password?
             </Link>
           </form>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4 text-[12.5px] text-[#7B7668] sm:px-10 lg:px-16">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 px-6 py-4 text-[12.5px] text-muted-foreground sm:px-10 lg:px-16">
           <span>Times shown in IST ({APP_TIMEZONE})</span>
-          <span>© {new Date().getFullYear()} SLS</span>
+          <span>© {new Date().getFullYear()} SLS &amp; Co</span>
         </footer>
       </section>
     </div>

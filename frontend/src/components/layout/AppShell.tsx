@@ -1,4 +1,4 @@
-import { Bell, KeyRound, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, LogOut, ShieldCheck, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import { APP_TIMEZONE } from "@/lib/date";
  * edge to edge (see design/login.html) — inside the shell it looked boxed in.
  * Change-password is NOT bare: it is used while signed in.
  */
+const LOGO_URL = "https://slsco.in/Image/web-logo.png";
+
 const BARE_PATHS = new Set([
   "/login",
   "/forgot-password",
@@ -61,17 +63,24 @@ function TopbarBreadcrumb() {
       ) : (
         <span>{displaySection}</span>
       )}{" "}
-      <span className="mx-[7px] text-[#B9B3A4]">/</span>
-      <Link to={pathname} className="font-semibold text-foreground transition-colors hover:text-sls-green hover:underline">{label}</Link>
+      <span className="mx-[7px] text-sls-lime">/</span>
+      <Link to={pathname} className="font-semibold text-foreground transition-colors hover:text-black hover:underline">{label}</Link>
     </span>
   );
 }
+
+const sidebarLinkCollapsedClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    "relative flex items-center justify-center rounded-[9px] px-0 py-2 text-sls-cream/75 transition-colors hover:bg-white/[0.06] hover:text-sls-cream",
+    isActive &&
+      "bg-white/10 text-sls-cream before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-[3px] before:bg-sls-lime",
+  );
 
 const sidebarLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     "relative flex items-center gap-3 rounded-[9px] px-3 py-2 text-[13.5px] font-medium text-sls-cream/75 transition-colors hover:bg-white/[0.06] hover:text-sls-cream",
     isActive &&
-      "bg-white/10 font-semibold text-sls-cream before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-[3px] before:bg-sls-brass-bright",
+      "bg-white/10 font-semibold text-sls-cream before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-[3px] before:bg-sls-lime",
   );
 
 /** Header profile button + dropdown (avatar, name/role, change password, sign out). */
@@ -112,7 +121,7 @@ function ProfileMenu({ onSignOut }: { onSignOut: () => void }) {
         aria-expanded={open}
         aria-label="Account menu"
         onClick={() => setOpen((v) => !v)}
-        className="group flex h-10 items-center gap-0 rounded-full border border-border bg-card py-1 pl-1 pr-2.5 shadow-none transition-all duration-300 hover:gap-2.5 hover:border-[#C9C3B2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-green"
+        className="group flex h-10 items-center gap-0 rounded-full border border-border bg-card py-1 pl-1 pr-2.5 shadow-none transition-all duration-300 hover:gap-2.5 hover:border-sls-lime focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime"
       >
         <span
           aria-hidden="true"
@@ -160,7 +169,7 @@ function ProfileMenu({ onSignOut }: { onSignOut: () => void }) {
             onClick={() => setOpen(false)}
             className={itemClass}
           >
-            <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <ShieldCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             Change password
           </Link>
           <button
@@ -181,7 +190,7 @@ function ProfileMenu({ onSignOut }: { onSignOut: () => void }) {
   );
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean }) {
   const { user } = useAuth();
   const sections = navForRole(user?.role ?? null);
 
@@ -194,12 +203,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <nav className="flex flex-1 flex-col gap-5">
+    <nav className={collapsed ? "flex flex-1 flex-col gap-4" : "flex flex-1 flex-col gap-5"}>
       {sections.map((section) => (
         <div key={section.title}>
-          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-sls-cream/40">
-            {section.title}
-          </p>
+          {!collapsed ? (
+            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-sls-cream/40">
+              {section.title}
+            </p>
+          ) : null}
           <ul className="flex flex-col gap-0.5">
             {section.items.map((item) => (
               <li key={item.to}>
@@ -207,10 +218,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   to={item.to}
                   end={item.to === "/"}
                   onClick={onNavigate}
-                  className={sidebarLinkClass}
+                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  className={collapsed ? sidebarLinkCollapsedClass : sidebarLinkClass}
                 >
                   <item.icon className="size-[17px] shrink-0 opacity-85" />
-                  <span className="truncate">{item.label}</span>
+                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
                 </NavLink>
               </li>
             ))}
@@ -222,35 +235,67 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <NavLink
           to="/change-password"
           onClick={onNavigate}
-          className={sidebarLinkClass}
+          title={collapsed ? "Change password" : undefined}
+          aria-label={collapsed ? "Change password" : undefined}
+          className={collapsed ? sidebarLinkCollapsedClass : sidebarLinkClass}
         >
-          <span className="truncate">Change password</span>
+          <ShieldCheck className="size-[17px] shrink-0 opacity-85" aria-hidden="true" />
+          {!collapsed ? <span className="truncate">Change password</span> : null}
         </NavLink>
       </div>
     </nav>
   );
 }
 
-function SidebarBrand() {
+function SidebarBrand({ collapsed = false, onToggle }: { collapsed?: boolean; onToggle?: () => void }) {
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  const toggleButton = onToggle ? (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={collapsed ? "Expand sidebar" : "Shrink sidebar"}
+      aria-expanded={!collapsed}
+      title={collapsed ? "Expand sidebar" : "Shrink sidebar"}
+      className="grid size-8 shrink-0 place-items-center rounded-full border border-white/25 bg-white/[0.04] text-white/85 transition-colors hover:border-sls-lime hover:text-sls-lime"
+    >
+      {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+    </button>
+  ) : null;
+
+  if (collapsed) {
+    return (
+      <div className="flex items-center justify-center px-1 pb-1.5 pt-1">
+        <img
+          src="/favicon.ico"
+          alt="SLS and Co"
+          className="size-9 shrink-0 rounded-[6px]"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center gap-3 px-2.5 pb-1.5 pt-1">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-sls-cream/50 text-[10.5px] font-semibold tracking-[0.09em] text-sls-cream">
-        SLS
-      </span>
-      <span className="leading-tight">
-        <span className="block text-[15px] font-semibold tracking-[0.01em] text-sls-cream">
-          SLS Workspace
+      {!logoFailed ? (
+        <img
+          src={LOGO_URL}
+          alt="SLS and Co — Chartered Accountants"
+          onError={() => setLogoFailed(true)}
+          className="h-10 w-auto shrink-0"
+        />
+      ) : (
+        <span className="text-[15px] font-bold uppercase tracking-[0.08em] text-white">
+          SLS &amp; Co
         </span>
-        <span className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.18em] text-sls-cream/45">
-          Office Workspace
-        </span>
-      </span>
+      )}
+      <span className="ml-auto shrink-0">{toggleButton}</span>
     </div>
   );
 }
-
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -272,7 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col bg-background">
         <header className="flex h-14 items-center justify-between border-b border-border px-4">
           <Link to="/login" className="flex items-center gap-2 font-semibold">
-            <span className="flex size-7 items-center justify-center rounded-full border border-sls-green/60 text-[10px] font-bold tracking-wide text-sls-green-deep">
+            <span className="flex size-7 items-center justify-center rounded-full border border-black/40 text-[10px] font-bold tracking-wide text-black">
               SLS
             </span>
             <span>Office Workspace</span>
@@ -287,13 +332,32 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="grid min-h-dvh bg-background md:grid-cols-[262px_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-background">
       {/* Sidebar — full height on the left, like the design files. */}
-      <aside className="sls-sidebar-surface no-scrollbar sticky top-0 hidden h-dvh flex-col overflow-y-auto px-3.5 pb-4 pt-5 text-sls-cream md:flex">
-        <SidebarBrand />
-        <div className="mt-5 flex flex-1 flex-col">
-          <SidebarContent />
+      <aside
+        className={cn(
+          "sls-sidebar-surface fixed inset-y-0 left-0 z-40 hidden flex-col text-sls-cream transition-[width] duration-200 md:flex",
+          sidebarCollapsed ? "w-[76px] px-2" : "w-[262px] px-3.5",
+        )}
+      >
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 pt-5">
+          <SidebarBrand collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((v) => !v)} />
+          <div className="mt-5 flex flex-1 flex-col">
+            <SidebarContent collapsed={sidebarCollapsed} />
+          </div>
         </div>
+        {sidebarCollapsed ? (
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(false)}
+            aria-label="Expand sidebar"
+            aria-expanded={false}
+            title="Expand sidebar"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 grid size-8 translate-x-1/2 place-items-center rounded-full border border-white/25 bg-[#171717] text-white/85 shadow-md transition-colors hover:border-sls-lime hover:text-sls-lime"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        ) : null}
       </aside>
 
       {mobileOpen ? (
@@ -323,8 +387,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       {/* Main column: top bar inside it (not full width), then content. */}
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3.5 border-b border-border bg-background/85 px-4 py-[11px] backdrop-blur-[10px] sm:px-6 lg:px-9">
+      <div className={cn("flex min-w-0 flex-col transition-[padding] duration-200", sidebarCollapsed ? "md:pl-[76px]" : "md:pl-[262px]")}>
+        <header className="sticky top-0 z-30 flex items-center gap-3.5 border-b border-black/10 bg-white/85 px-4 py-[11px] backdrop-blur-[10px] sm:px-6 lg:px-9">
           <Button
             variant="ghost"
             size="icon"
@@ -339,7 +403,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             to="/"
             className="flex items-center gap-2 font-semibold md:hidden"
           >
-            <span className="flex size-7 items-center justify-center rounded-full border border-sls-green/60 text-[10px] font-bold tracking-wide text-sls-green-deep">
+            <span className="flex size-7 items-center justify-center rounded-full border border-black/40 text-[10px] font-bold tracking-wide text-black">
               SLS
             </span>
           </Link>
@@ -352,7 +416,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Notifications"
               title="Notifications — coming soon"
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-card text-secondary-foreground transition-colors hover:border-[#C9C3B2] hover:text-foreground"
+              className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-card text-secondary-foreground transition-colors hover:border-sls-lime hover:bg-sls-lime/20 hover:text-foreground"
             >
               <Bell className="size-[18px]" />
             </button>
@@ -363,9 +427,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-8">
           <div className="mx-auto w-full max-w-[1220px]">
             {children}
-            <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
+            <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-4 text-xs text-muted-foreground">
               <span>Times shown in IST ({APP_TIMEZONE}).</span>
-              <span>© {new Date().getFullYear()} SLS</span>
+              <span>© {new Date().getFullYear()} SLS &amp; Co</span>
             </footer>
           </div>
         </main>
