@@ -29,7 +29,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Work",
     items: [
-      { label: "My Day", to: "/", icon: LayoutDashboard, roles: STAFF },
+      { label: "Dashboard", to: "/", icon: LayoutDashboard, roles: STAFF },
       { label: "To-do Tasks", to: "/tasks", icon: ListTodo, roles: STAFF },
       // Recurring Work (1.7) and Reminders (2.1) appear here once those pages exist.
       // Hidden for now so the sidebar never links to a missing page.

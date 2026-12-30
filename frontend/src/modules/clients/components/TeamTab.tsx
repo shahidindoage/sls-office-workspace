@@ -26,13 +26,13 @@ export function TeamTab({ client, canEdit, saving, onSave }: TeamTabProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-4 sm:p-5">
+    <div className="flex flex-col gap-4 rounded-[14px] border border-black/10 bg-card p-4 sm:p-5">
       {canEdit ? (
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <p className="font-serif text-[17px] font-semibold">Assigned team</p>
+          <p className="text-[15px] font-semibold">Assigned team</p>
           <TeamFields idPrefix="team-" value={team} onChange={setTeam} current={client} disabled={saving} />
-          <div className="flex items-center justify-end border-t border-border pt-4">
-            <Button type="submit" size="sm" disabled={saving} className="h-10 rounded-[10px] px-5 text-[13.5px]">
+          <div className="flex items-center justify-end border-t border-black/10 pt-4">
+            <Button type="submit" size="sm" disabled={saving} className="h-10 rounded-full bg-black px-5 text-[13.5px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
               {saving ? "Saving…" : "Save team"}
             </Button>
           </div>
@@ -45,7 +45,7 @@ export function TeamTab({ client, canEdit, saving, onSave }: TeamTabProps) {
         </dl>
       )}
 
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-border pt-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-black/10 pt-4 sm:grid-cols-3">
         <Detail label="Client since" value={formatIst(client.createdAt, false)} />
         {client.archivedAt ? <Detail label="Archived on" value={formatIst(client.archivedAt, false)} /> : null}
       </dl>

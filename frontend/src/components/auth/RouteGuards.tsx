@@ -8,7 +8,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (isLoading) {
-    return <LoadingState label="Checking your session…" />;
+    return <LoadingState label="Checking your session…" fullScreen />;
   }
 
   if (!user && sessionExpired) {
@@ -42,7 +42,7 @@ export function RequireRole({
   const { user, isLoading, sessionExpired } = useAuth();
 
   if (isLoading) {
-    return <LoadingState label="Checking your session…" />;
+    return <LoadingState label="Checking your session…" fullScreen />;
   }
 
   if (!user && sessionExpired) {
@@ -64,7 +64,7 @@ export function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <LoadingState label="Checking your session…" />;
+    return <LoadingState label="Checking your session…" fullScreen />;
   }
 
   if (user) {

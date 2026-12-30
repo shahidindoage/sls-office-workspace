@@ -20,7 +20,7 @@ import {
   type ClientTabProps,
 } from "./ChildPanel";
 
-const slsInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
+const slsInput = "h-10 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
 
 interface ContactFormValues {
   name: string;
@@ -129,7 +129,7 @@ function ContactForm({ title, initial, submitting, onSave, onCancel }: ContactFo
             type="checkbox"
             checked={values.isMain}
             onChange={(event) => set("isMain", event.target.checked)}
-            className="size-4 accent-sls-green"
+            className="size-4 accent-black"
           />
           Main contact — SLS writes to this person first
         </label>
@@ -175,7 +175,7 @@ export function ContactsTab({ client, canEdit }: ClientTabProps) {
       ) : null}
 
       {client.contacts.length === 0 && editing === null ? (
-        <p className="rounded-[14px] border border-dashed border-border bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
+        <p className="rounded-[14px] border border-dashed border-black/15 bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
           No contacts yet.
         </p>
       ) : null}

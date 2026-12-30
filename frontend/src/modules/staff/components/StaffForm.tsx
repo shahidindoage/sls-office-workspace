@@ -116,13 +116,13 @@ export function staffFormToUpdate(values: StaffFormValues): UpdateStaffInput {
   };
 }
 
-const inputClass = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
-const selectClass = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+const inputClass = "h-10 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
+const selectClass = "h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5">
-      <legend className="px-1 font-serif text-[17px] font-semibold">{title}</legend>
+    <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-black/10 bg-card p-4 sm:p-5">
+      <legend className="px-1 text-[15px] font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
@@ -217,7 +217,7 @@ export function StaffForm({
       {mode === "create" ? (
         <Section title="Login access">
           <label className="flex items-center gap-2.5 text-[13.5px] font-medium">
-            <input type="checkbox" checked={values.createLogin} onChange={(e) => set("createLogin", e.target.checked)} className="size-4 accent-sls-green" />
+            <input type="checkbox" checked={values.createLogin} onChange={(e) => set("createLogin", e.target.checked)} className="size-4 accent-black" />
             Create a login account for this staff member
           </label>
           {values.createLogin ? (
@@ -232,9 +232,9 @@ export function StaffForm({
           ) : null}
         </Section>
       ) : (
-        <div className="rounded-[14px] border border-dashed border-border bg-secondary/40 px-4 py-3 text-[13px] text-muted-foreground">
+        <div className="rounded-[14px] border border-dashed border-black/15 bg-secondary/60 px-4 py-3 text-[13px] text-muted-foreground">
           {login?.loginId ? (
-            <>Login: <span className="font-semibold text-foreground">{login.loginId}</span>{login.loginActive === false ? <span className="text-[#8A6A33]"> (inactive)</span> : null}</>
+            <>Login: <span className="font-semibold text-foreground">{login.loginId}</span>{login.loginActive === false ? <span className="font-medium text-foreground"> (inactive)</span> : null}</>
           ) : (
             "No login account is linked to this staff member."
           )}
@@ -242,12 +242,12 @@ export function StaffForm({
       )}
 
       {error ? (
-        <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+        <p role="alert" className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting} className="h-10 rounded-[10px] px-4 text-[13.5px]">Cancel</Button>
-        <Button type="submit" disabled={submitting} className="h-10 rounded-[10px] px-5 text-[13.5px]">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-black/10 pt-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting} className="h-10 rounded-full border-black/20 px-4 text-[13.5px] hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">Cancel</Button>
+        <Button type="submit" disabled={submitting} className="h-10 rounded-full bg-black px-5 text-[13.5px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
           {submitting ? "Saving…" : mode === "create" ? "Add staff member" : "Save changes"}
         </Button>
       </div>

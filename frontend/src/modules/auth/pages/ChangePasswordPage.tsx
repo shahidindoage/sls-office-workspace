@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { AuthError, AuthSuccess, authInputClass, authLabelClass } from "../components/AuthShell";
+import { AuthError, AuthSuccess, authLabelClass } from "../components/AuthShell";
+
+const inputClass = "h-11 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[14px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
 
 export function ChangePasswordPage() {
   const { user, refreshUser } = useAuth();
@@ -55,24 +57,26 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[60vh] w-full max-w-md items-center justify-center">
-      <section className="w-full rounded-[14px] border border-border bg-card p-5 sm:p-6">
-        <div className="mb-4 flex items-start gap-3">
-          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-sls-lime/25 text-black">
+    <div className="mx-auto flex w-full max-w-md flex-col">
+      <div>
+        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-lime" />
+        <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">Change password</h1>
+        <p className="mt-[7px] text-[14.5px] text-muted-foreground">
+          {user?.mustChangePassword
+            ? "You must change your password before continuing."
+            : "Update your password. Other active sessions will be signed out."}
+        </p>
+      </div>
+
+      <section className="mt-6 rounded-[14px] border border-black/10 bg-card p-5 sm:p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-black text-sls-lime">
             <KeyRound className="size-4" />
           </span>
-          <div className="min-w-0">
-            <h1 className="text-[21px] font-bold leading-tight">Change password</h1>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-              {user?.mustChangePassword
-                ? "You must change your password before continuing."
-                : "Update your password. Other active sessions will be signed out."}
-            </p>
-          </div>
+          <p className="text-[15px] font-semibold leading-snug">Secure your account</p>
         </div>
 
         <form onSubmit={onSubmit} noValidate className="flex flex-col">
-          <span aria-hidden="true" className="mb-4 block h-[3px] w-[42px] bg-sls-lime" />
           <div>
             <label htmlFor="currentPassword" className={authLabelClass}>
               Current password
@@ -84,7 +88,7 @@ export function ChangePasswordPage() {
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               required
-              className={authInputClass}
+              className={inputClass}
             />
           </div>
           <div className="mt-4">
@@ -100,8 +104,9 @@ export function ChangePasswordPage() {
               minLength={8}
               required
               placeholder="At least 8 characters"
-              className={authInputClass}
+              className={inputClass}
             />
+            <p className="mt-1.5 text-[12.5px] text-muted-foreground">At least 8 characters.</p>
           </div>
           <div className="mt-4">
             <label htmlFor="confirmPassword" className={authLabelClass}>
@@ -116,7 +121,7 @@ export function ChangePasswordPage() {
               minLength={8}
               required
               placeholder="Repeat the new password"
-              className={authInputClass}
+              className={inputClass}
             />
           </div>
 
@@ -126,7 +131,7 @@ export function ChangePasswordPage() {
           <Button
             type="submit"
             disabled={submitting}
-            className="mt-5 h-11 w-full rounded-full bg-sls-lime text-black hover:bg-sls-lime-hover text-[14.5px] font-bold uppercase tracking-[0.06em] active:translate-y-px"
+            className="mt-5 h-11 w-full rounded-full bg-black text-[14.5px] font-semibold text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime active:translate-y-px"
           >
             {submitting ? "Saving…" : "Change password"}
           </Button>

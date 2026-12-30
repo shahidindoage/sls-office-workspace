@@ -7,9 +7,10 @@ import { ApiError } from "@/lib/api";
 import { useAuth, type UserType } from "@/lib/auth";
 import { APP_TIMEZONE } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { LoadingState } from "@/components/LoadingState";
 
 /**
- * Sign-in page — slsco.in style: white/black layout, lime #CCFF66 accent,
+ * Sign-in page - slsco.in style: white/black layout, lime #CCFF66 accent,
  * Century Gothic type, real SLS & CO logo. Dark photo hero on the left
  * ("at a glance" band like the homepage), clean white form panel right.
  * Behaviour is unchanged: same login call, errors, caps-lock warning,
@@ -142,6 +143,10 @@ export function LoginPage() {
 
   const featureDelay = (index: number) => (0.34 + index * 0.08).toFixed(2) + "s";
 
+  if (submitting) {
+    return <LoadingState label="Signing in…" fullScreen showLabel />;
+  }
+
   return (
     <div className="no-scrollbar grid h-dvh overflow-y-auto bg-white [grid-auto-rows:max-content] lg:grid-cols-[minmax(480px,1.06fr)_minmax(420px,0.94fr)] lg:grid-rows-1 lg:overflow-hidden">
       <section
@@ -175,7 +180,7 @@ export function LoginPage() {
               {!logoFailed ? (
                 <img
                   src={LOGO_URL}
-                  alt="SLS and Co — Chartered Accountants"
+                  alt="SLS and Co - Chartered Accountants"
                   onError={() => setLogoFailed(true)}
                   className="h-12 w-auto sm:h-14"
                 />
@@ -214,7 +219,7 @@ export function LoginPage() {
                 )}
                 style={riseStyle("0.26s")}
               >
-                One workspace for engagements, compliance, clients and billing — from first
+                One workspace for engagements, compliance, clients and billing - from first
                 onboarding to final collection.
               </p>
             </div>
@@ -375,24 +380,14 @@ export function LoginPage() {
               disabled={submitting}
               className="mt-5 h-12 w-full gap-2.5 rounded-full bg-sls-lime text-[15px] font-bold uppercase tracking-[0.06em] text-black hover:bg-sls-lime-hover active:translate-y-px"
             >
-              {submitting ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="size-4 animate-spin rounded-full border-2 border-black/25 border-t-black"
-                  />
-                  Signing in…
-                </>
-              ) : (
-                "Sign in"
-              )}
+              Sign in
             </Button>
 
             <Link
               to="/forgot-password"
               className="mx-auto mt-[18px] block w-fit text-center text-[13.5px] text-muted-foreground transition-colors hover:text-black hover:underline"
             >
-              Login help — forgot password?
+              Login help - forgot password?
             </Link>
           </form>
         </div>

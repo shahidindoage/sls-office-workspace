@@ -74,9 +74,9 @@ export function HomePage() {
     <div className="flex flex-col gap-6">
       <div>
         <span aria-hidden="true" className="mb-3.5 block h-[3px] w-[42px] bg-sls-lime" />
-        <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">My Day</h1>
+        <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">Overview</h1>
         <p className="mt-[7px] text-[14.5px] text-muted-foreground">
-          Here's your firm's overview at a glance — clients, staff, teams and services.
+          Here's your firm's overview at a glance - clients, staff, teams and services.
         </p>
       </div>
 

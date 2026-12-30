@@ -26,14 +26,14 @@ import {
 const PAGE_SIZE = 8;
 
 const AVATAR_CLASSES = [
-  "bg-sls-green/10 text-sls-green",
-  "bg-sls-brass/20 text-[#8A6A33]",
-  "bg-[#9C5B40]/10 text-[#9C5B40]",
-  "bg-[#4A5A6A]/15 text-[#4A5A6A]",
-  "bg-foreground/10 text-secondary-foreground",
+  "bg-black text-sls-lime",
+  "bg-sls-lime text-black",
+  "bg-black/10 text-black",
+  "bg-secondary text-secondary-foreground",
+  "bg-black/70 text-white",
 ];
 
-const TEAM_DOT_COLORS = ["#1C4A38", "#A98548", "#9C5B40", "#4A5A6A", "#161512"];
+const TEAM_DOT_COLORS = ["#111111", "#65a30d", "#6b7280", "#000000", "#9ca3af"];
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -54,9 +54,9 @@ function teamDotColor(teamName: string): string {
 
 function StatCard({ value, label, note }: { value: string | number; label: string; note: string }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card px-[18px] pb-[15px] pt-4">
-      <div className="font-serif text-[30px] font-semibold leading-[1.1]">{value}</div>
-      <div className="mt-[9px] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534A]">{label}</div>
+    <div className="rounded-[14px] border border-black/10 bg-card px-[18px] pb-[15px] pt-4">
+      <div className="text-[30px] font-semibold leading-[1.1]">{value}</div>
+      <div className="mt-[9px] text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
       <div className="mt-[3px] text-[12.5px] text-muted-foreground">{note}</div>
     </div>
   );
@@ -65,8 +65,8 @@ function StatCard({ value, label, note }: { value: string | number; label: strin
 function StatusPill({ member }: { member: StaffMember }) {
   const active = member.status === "ACTIVE";
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full px-[11px] py-1 text-xs font-semibold", active ? "bg-sls-green/10 text-sls-green" : "bg-foreground/[0.06] text-[#7B7668]")}>
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", active ? "bg-sls-green" : "bg-[#A39D8F]")} />
+    <span className={cn("inline-flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full px-[11px] py-1 text-xs font-semibold", active ? "bg-black text-sls-lime" : "bg-secondary text-muted-foreground")}>
+      <span aria-hidden="true" className={cn("size-1.5 rounded-full", active ? "bg-sls-lime" : "bg-[#9ca3af]")} />
       {active ? "Active" : "Inactive"}
     </span>
   );
@@ -74,10 +74,10 @@ function StatusPill({ member }: { member: StaffMember }) {
 
 function TeamChip({ member }: { member: StaffMember }) {
   if (!member.teamName) {
-    return <span className="inline-flex items-center whitespace-nowrap rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] font-semibold text-[#A39D8F]">No team</span>;
+    return <span className="inline-flex items-center whitespace-nowrap rounded-full border border-dashed border-black/20 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">No team</span>;
   }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-[#FDFCF9] px-2.5 py-1 text-[11px] font-semibold tracking-[0.04em] text-secondary-foreground">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-black/10 bg-white px-2.5 py-1 text-[11px] font-semibold tracking-[0.04em] text-secondary-foreground">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: teamDotColor(member.teamName) }} />
       {member.teamName}
     </span>
@@ -87,11 +87,11 @@ function TeamChip({ member }: { member: StaffMember }) {
 function MemberActions({ member, onToggleStatus, toggling }: { member: StaffMember; onToggleStatus: (m: StaffMember) => void; toggling: boolean }) {
   return (
     <span className="inline-flex items-center justify-end gap-1.5">
-      <Link to={`/staff/${member.id}/edit`} aria-label={`Edit ${member.fullName}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 rounded-lg px-2.5 text-xs")}>
+      <Link to={`/staff/${member.id}/edit`} aria-label={`Edit ${member.fullName}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime")}>
         <Pencil className="size-3.5" />
         Edit
       </Link>
-      <Button variant="outline" size="sm" disabled={toggling} onClick={() => onToggleStatus(member)} className="h-8 rounded-lg px-2.5 text-xs">
+      <Button variant="outline" size="sm" disabled={toggling} onClick={() => onToggleStatus(member)} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
         {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
       </Button>
     </span>
@@ -108,14 +108,14 @@ function StaffMobileRow({ member, canManage, canSeeDetails, onToggleStatus, togg
 }) {
   const isLead = TEAM_LEAD_ROLES.includes(member.role);
   return (
-    <li className="rounded-[14px] border border-border bg-card p-4">
+    <li className="rounded-[14px] border border-black/10 bg-card p-4">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className={cn("grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold", avatarClass(member))}>
           {initials(member.fullName) || "?"}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold leading-snug">{member.fullName}</p>
-          <p className={cn("mt-0.5 text-[12.5px]", isLead ? "font-semibold text-[#8A6A33]" : "text-muted-foreground")}>
+          <p className={cn("mt-0.5 text-[12.5px]", isLead ? "font-semibold text-black" : "text-muted-foreground")}>
             {ROLE_LABELS[member.role]}{isLead ? " · Lead" : ""}
           </p>
         </div>
@@ -132,7 +132,7 @@ function StaffMobileRow({ member, canManage, canSeeDetails, onToggleStatus, togg
         </p>
       ) : null}
       {canManage ? (
-        <div className="mt-3 flex justify-end border-t border-dashed border-secondary pt-3">
+        <div className="mt-3 flex justify-end border-t border-dashed border-black/15 pt-3">
           <MemberActions member={member} onToggleStatus={onToggleStatus} toggling={toggling} />
         </div>
       ) : null}
@@ -182,30 +182,30 @@ export function StaffDirectoryPage() {
 
   const items = staffQuery.data?.data ?? [];
   const meta = staffQuery.data?.meta;
-  const th = "whitespace-nowrap border-b border-border bg-secondary/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[#57534A]";
-  const td = "border-b border-secondary px-4 py-[13px] align-middle";
+  const th = "whitespace-nowrap border-b border-black/10 bg-secondary/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground";
+  const td = "border-b border-black/10 px-4 py-[13px] align-middle";
 
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
-          <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">Staff</h1>
+          <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-lime" />
+          <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">Staff</h1>
           <p className="mt-[7px] text-[14.5px] text-muted-foreground">
             {canSeeDetails ? "The people behind the practice — your firm's directory." : "Your colleagues and their teams."}
           </p>
         </div>
         {canManage ? (
           <div className="pt-1">
-            <Link to="/staff/new" className={cn(buttonVariants({ size: "sm" }), "h-9 px-4 text-sm")}>
+            <Link to="/staff/new" className={cn(buttonVariants({ size: "sm" }), "h-9 rounded-full bg-black px-4 text-sm text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime")}>
               <UserPlus className="size-4" /> Add staff member
             </Link>
           </div>
         ) : null}
       </div>
 
-      {notice ? <p className="mt-4 rounded-md border border-sls-green/30 bg-sls-green/10 px-3 py-2 text-sm text-secondary-foreground">{notice}</p> : null}
-      {statusMutation.isError ? <p className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{apiErrorText(statusMutation.error)}</p> : null}
+      {notice ? <p className="mt-4 rounded-[12px] border border-black bg-black/5 px-3.5 py-2.5 text-sm font-medium" role="status">{notice}</p> : null}
+      {statusMutation.isError ? <p className="mt-4 rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive" role="alert">{apiErrorText(statusMutation.error)}</p> : null}
 
       <div className="mb-5 mt-6 grid grid-cols-2 gap-[14px] lg:grid-cols-4">
         <StatCard value={stats ? stats.total : "—"} label="Total staff" note={stats ? `across ${STAFF_ROLES.length} roles` : "—"} />
@@ -214,21 +214,21 @@ export function StaffDirectoryPage() {
         <StatCard value={stats ? stats.namedTeams : "—"} label="Named teams" note="plus unassigned staff" />
       </div>
 
-      <div className="mb-3 grid grid-cols-1 gap-[10px] rounded-[14px] border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_200px_180px_160px]">
+      <div className="mb-3 grid grid-cols-1 gap-[10px] rounded-[14px] border border-black/10 bg-card p-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_200px_180px_160px]">
         <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="pointer-events-none absolute left-[13px] top-1/2 size-4 -translate-y-1/2 text-[#8B857A]" />
-          <Input aria-label="Search staff" placeholder={canSeeDetails ? "Search staff by name, role or team…" : "Search by name…"} value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 rounded-[10px] border-border bg-secondary/60 pl-[38px] pr-9 text-[13.5px] shadow-none focus-visible:bg-card" />
+          <Search className="pointer-events-none absolute left-[13px] top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search staff" placeholder={canSeeDetails ? "Search staff by name, role or team…" : "Search by name…"} value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 rounded-full border-black/15 bg-secondary/60 pl-[38px] pr-9 text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime" />
           {search ? <button type="button" aria-label="Clear search" onClick={() => { setSearch(""); setDebouncedSearch(""); setPage(1); }} className="absolute right-[9px] top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="size-3.5" /></button> : null}
         </div>
-        <Select aria-label="Filter by team" value={teamId} onChange={(e) => { setTeamId(e.target.value); setPage(1); }} className="h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none">
+        <Select aria-label="Filter by team" value={teamId} onChange={(e) => { setTeamId(e.target.value); setPage(1); }} className="h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime">
           <option value="">All teams</option>
           {teamsQuery.data?.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </Select>
-        <Select aria-label="Filter by role" value={role} onChange={(e) => { setRole(e.target.value as "" | StaffRole); setPage(1); }} className="h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none">
+        <Select aria-label="Filter by role" value={role} onChange={(e) => { setRole(e.target.value as "" | StaffRole); setPage(1); }} className="h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime">
           <option value="">All roles</option>
           {STAFF_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </Select>
-        <Select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value as "" | StaffStatus); setPage(1); }} className="h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none">
+        <Select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value as "" | StaffStatus); setPage(1); }} className="h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime">
           <option value="">All statuses</option>
           <option value="ACTIVE">Active</option>
           <option value="INACTIVE">Inactive</option>
@@ -237,21 +237,21 @@ export function StaffDirectoryPage() {
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="text-[13px] tabular-nums text-muted-foreground">{meta ? `Showing ${items.length} of ${meta.total} staff` : "—"}</span>
-        <span className="text-[12.5px] text-[#8B857A]">Sorted by name</span>
+        <span className="text-[12.5px] text-muted-foreground">Sorted by name</span>
       </div>
 
-      {hasFilters ? <button type="button" onClick={clearFilters} className="mb-4 self-start text-[13px] font-medium text-sls-green hover:underline">Clear all filters</button> : null}
+      {hasFilters ? <button type="button" onClick={clearFilters} className="mb-4 self-start text-[13px] font-medium text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">Clear all filters</button> : null}
 
-      {staffQuery.isPending ? <LoadingState label="Loading staff…" /> : null}
+      {staffQuery.isPending ? <LoadingState label="Loading staff…" skeletonOnly /> : null}
       {staffQuery.isError ? <EmptyState title="Could not load the staff directory" description={apiErrorText(staffQuery.error)} /> : null}
 
       {staffQuery.isSuccess && items.length === 0 ? (
-        <div className="rounded-[14px] border border-border bg-card px-5 py-[58px] text-center">
-          <Users className="mx-auto size-[34px] text-[#B9B3A4]" />
-          <h2 className="mt-3.5 font-serif text-lg font-semibold">{hasFilters ? "No staff match" : "No staff yet"}</h2>
+        <div className="rounded-[14px] border border-black/10 bg-card px-5 py-[58px] text-center">
+          <Users className="mx-auto size-[34px] text-muted-foreground" />
+          <h2 className="mt-3.5 text-lg font-semibold">{hasFilters ? "No staff match" : "No staff yet"}</h2>
           <p className="mt-1.5 text-[13.5px] text-muted-foreground">{hasFilters ? "Try a different search term or clear the filters." : "Add the first staff member to start building your firm."}</p>
-          {hasFilters ? <Button variant="outline" size="sm" onClick={clearFilters} className="mt-4 h-9 rounded-[10px]">Clear filters</Button>
-            : canManage ? <Link to="/staff/new" className={cn(buttonVariants({ size: "sm" }), "mt-4 h-9 px-4 text-sm")}><UserPlus className="size-4" /> Add staff member</Link> : null}
+          {hasFilters ? <Button variant="outline" size="sm" onClick={clearFilters} className="mt-4 h-9 rounded-full border-black/20 hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">Clear filters</Button>
+            : canManage ? <Link to="/staff/new" className={cn(buttonVariants({ size: "sm" }), "mt-4 h-9 rounded-full bg-black px-4 text-sm text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime")}><UserPlus className="size-4" /> Add staff member</Link> : null}
         </div>
       ) : null}
 
@@ -263,7 +263,7 @@ export function StaffDirectoryPage() {
           </ul>
 
           {/* Desktop+: compact table, same pattern as Clients */}
-          <div className="hidden overflow-hidden rounded-[14px] border border-border bg-card md:block">
+          <div className="hidden overflow-hidden rounded-[14px] border border-black/10 bg-card md:block">
             <div className="no-scrollbar overflow-x-auto">
               <table aria-label="Staff list" className="w-full min-w-[1000px] border-collapse">
                 <thead>
@@ -283,7 +283,7 @@ export function StaffDirectoryPage() {
                     const isLead = TEAM_LEAD_ROLES.includes(member.role);
                     const contact = [member.employeeCode, member.email].filter(Boolean).join(" · ");
                     return (
-                      <tr key={member.id} className="transition-colors hover:bg-secondary/50">
+                      <tr key={member.id} className="transition-colors hover:bg-sls-lime/[0.07]">
                         <td className={td}>
                           <div className="flex min-w-[190px] items-center gap-3">
                             <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", avatarClass(member))}>{initials(member.fullName) || "?"}</span>
@@ -294,17 +294,17 @@ export function StaffDirectoryPage() {
                           </div>
                         </td>
                         <td className={cn(td, "whitespace-nowrap text-[13.5px]")}>
-                          <span className={isLead ? "font-semibold text-[#8A6A33]" : "text-secondary-foreground"}>{ROLE_LABELS[member.role]}</span>
-                          {isLead ? <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-sls-brass/15 px-2 py-0.5 align-middle text-[11px] font-semibold text-[#8A6A33]"><span aria-hidden="true" className="size-1.5 rounded-full bg-sls-brass" />Lead</span> : null}
+                          <span className={isLead ? "font-semibold text-black" : "text-secondary-foreground"}>{ROLE_LABELS[member.role]}</span>
+                          {isLead ? <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-sls-lime/30 px-2 py-0.5 align-middle text-[11px] font-semibold text-black"><span aria-hidden="true" className="size-1.5 rounded-full bg-black" />Lead</span> : null}
                         </td>
                         <td className={td}><TeamChip member={member} /></td>
-                        {canSeeDetails ? <td className={cn(td, "whitespace-nowrap text-[13.5px] text-secondary-foreground")}>{member.tlName ?? <span className="text-[#B9B3A4]">—</span>}</td> : null}
-                        {canSeeDetails ? <td className={cn(td, "max-w-[230px] truncate text-[13px] text-muted-foreground")} title={contact || undefined}>{contact || <span className="text-[#B9B3A4]">—</span>}</td> : null}
+                        {canSeeDetails ? <td className={cn(td, "whitespace-nowrap text-[13.5px] text-secondary-foreground")}>{member.tlName ?? <span className="text-[#c4c4c4]">—</span>}</td> : null}
+                        {canSeeDetails ? <td className={cn(td, "max-w-[230px] truncate text-[13px] text-muted-foreground")} title={contact || undefined}>{contact || <span className="text-[#c4c4c4]">—</span>}</td> : null}
                         {canSeeDetails ? (
                           <td className={td}>
                             {member.skills?.length ? (
-                              <span className="flex max-w-[220px] flex-wrap gap-1">{member.skills.slice(0, 3).map((s) => <span key={s} className="whitespace-nowrap rounded-full border border-border bg-[#FDFCF9] px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">{s}</span>)}{member.skills.length > 3 ? <span className="text-[11px] text-muted-foreground">+{member.skills.length - 3}</span> : null}</span>
-                            ) : <span className="text-[#B9B3A4]">—</span>}
+                              <span className="flex max-w-[220px] flex-wrap gap-1">{member.skills.slice(0, 3).map((s) => <span key={s} className="whitespace-nowrap rounded-full border border-black/10 bg-white px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">{s}</span>)}{member.skills.length > 3 ? <span className="text-[11px] text-muted-foreground">+{member.skills.length - 3}</span> : null}</span>
+                            ) : <span className="text-[#c4c4c4]">—</span>}
                           </td>
                         ) : null}
                         <td className={td}><StatusPill member={member} /></td>
@@ -320,11 +320,11 @@ export function StaffDirectoryPage() {
       ) : null}
 
       {meta && items.length > 0 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border bg-[#FDFCF9] px-4 py-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-black/10 bg-white px-4 py-3">
           <span className="text-[13px] tabular-nums text-muted-foreground">Showing {items.length} of {meta.total} staff · Page {meta.page} of {meta.totalPages}</span>
           <div className="flex items-center gap-1.5">
-            <button type="button" aria-label="Previous page" disabled={meta.page <= 1} onClick={() => setPage(meta.page - 1)} className="grid size-8 place-items-center rounded-lg border border-border bg-card text-secondary-foreground hover:border-[#C9C3B2] hover:text-foreground disabled:opacity-40"><ChevronLeft className="size-3.5" /></button>
-            <button type="button" aria-label="Next page" disabled={meta.page >= meta.totalPages} onClick={() => setPage(meta.page + 1)} className="grid size-8 place-items-center rounded-lg border border-border bg-card text-secondary-foreground hover:border-[#C9C3B2] hover:text-foreground disabled:opacity-40"><ChevronRight className="size-3.5" /></button>
+            <button type="button" aria-label="Previous page" disabled={meta.page <= 1} onClick={() => setPage(meta.page - 1)} className="grid size-8 place-items-center rounded-full border border-black/15 bg-white text-secondary-foreground transition-colors hover:border-sls-lime hover:bg-sls-lime/15 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime disabled:opacity-40"><ChevronLeft className="size-3.5" /></button>
+            <button type="button" aria-label="Next page" disabled={meta.page >= meta.totalPages} onClick={() => setPage(meta.page + 1)} className="grid size-8 place-items-center rounded-full border border-black/15 bg-white text-secondary-foreground transition-colors hover:border-sls-lime hover:bg-sls-lime/15 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime disabled:opacity-40"><ChevronRight className="size-3.5" /></button>
           </div>
         </div>
       ) : null}

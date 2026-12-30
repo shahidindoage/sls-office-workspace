@@ -40,13 +40,13 @@ export function ClientFormPage() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col">
-      <Link to="/clients" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+    <div className="mx-auto flex w-full max-w-7xl flex-col">
+      <Link to="/clients" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">
         <ArrowLeft className="size-3.5" /> Back to clients
       </Link>
       <div>
-        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
-        <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">Add client</h1>
+        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-lime" />
+        <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">Add client</h1>
         <p className="mt-[7px] text-[14.5px] text-muted-foreground">Add a new client to your firm's directory. The client code is assigned automatically.</p>
       </div>
 
@@ -59,8 +59,8 @@ export function ClientFormPage() {
           onSubmit={(values) => mutation.mutate(values)}
           onCancel={() => navigate("/clients")}
           extra={
-            <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5">
-              <legend className="px-1 font-serif text-[17px] font-semibold">Team</legend>
+            <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-black/10 bg-card p-4 sm:p-5">
+              <legend className="px-1 text-[15px] font-semibold">Team</legend>
               <TeamFields
                 idPrefix="new-"
                 value={team}

@@ -58,13 +58,13 @@ export function StaffFormPage() {
   const member = staffQuery.data;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col">
-      <Link to="/staff" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+    <div className="mx-auto flex w-full max-w-7xl flex-col">
+      <Link to="/staff" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">
         <ArrowLeft className="size-3.5" /> Back to staff directory
       </Link>
       <div>
-        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
-        <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">
+        <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-lime" />
+        <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">
           {mode === "create" ? "Add staff member" : "Edit staff member"}
         </h1>
         <p className="mt-[7px] text-[14.5px] text-muted-foreground">
@@ -78,18 +78,18 @@ export function StaffFormPage() {
 
       <div className="mt-6">
         {mode === "edit" && staffQuery.isPending ? (
-          <div className="rounded-[14px] border border-border bg-card p-5">
-            <LoadingState label="Loading staff member…" />
+          <div className="rounded-[14px] border border-black/10 bg-card p-5">
+            <LoadingState label="Loading staff member…" skeletonOnly />
           </div>
         ) : null}
 
         {staffQuery.isError ? (
-          <div className="rounded-[14px] border border-border bg-card p-5">
+          <div className="rounded-[14px] border border-black/10 bg-card p-5">
             <EmptyState
               title="Could not load this staff member"
               description={apiErrorText(staffQuery.error)}
               action={
-                <Link to="/staff" className="text-sm font-medium text-sls-green hover:underline">
+                <Link to="/staff" className="text-sm font-medium text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">
                   Back to staff directory
                 </Link>
               }

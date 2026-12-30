@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { NAV_SECTIONS, navForRole } from "./nav";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, useAuth } from "@/lib/auth";
+import { LoadingState } from "@/components/LoadingState";
 import { APP_TIMEZONE } from "@/lib/date";
 
 /**
@@ -296,9 +297,15 @@ function SidebarBrand({ collapsed = false, onToggle }: { collapsed?: boolean; on
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, isLoading } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  // While the session is being checked, show only the Lottie loader —
+  // no header, sidebar or footer around it.
+  if (isLoading) {
+    return <LoadingState label="Checking your session…" fullScreen />;
+  }
 
   // Signed-out auth screens (login, forgot/reset, session-expired) fill the
   // viewport themselves — no app header, padding, or footer around them.
@@ -401,11 +408,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <Link
             to="/"
-            className="flex items-center gap-2 font-semibold md:hidden"
+            aria-label="SLS & Co — home"
+            className="flex shrink-0 items-center md:hidden"
           >
-            <span className="flex size-7 items-center justify-center rounded-full border border-black/40 text-[10px] font-bold tracking-wide text-black">
-              SLS
-            </span>
+            <img src="/favicon.ico" alt="" className="size-8 w-auto shrink-0" />
           </Link>
 
           <TopbarBreadcrumb />

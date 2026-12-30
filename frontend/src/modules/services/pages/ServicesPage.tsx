@@ -23,14 +23,14 @@ import {
   type ServiceFrequency,
 } from "../api";
 
-const inputClass = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
-const selectClass = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+const inputClass = "h-10 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
+const selectClass = "h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime";
 
 function StatCard({ value, label, note }: { value: string | number; label: string; note: string }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card px-[18px] pb-[15px] pt-4">
-      <div className="font-serif text-[30px] font-semibold leading-[1.1]">{value}</div>
-      <div className="mt-[9px] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534A]">{label}</div>
+    <div className="rounded-[14px] border border-black/10 bg-card px-[18px] pb-[15px] pt-4">
+      <div className="text-[30px] font-semibold leading-[1.1]">{value}</div>
+      <div className="mt-[9px] text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
       <div className="mt-[3px] text-[12.5px] text-muted-foreground">{note}</div>
     </div>
   );
@@ -38,10 +38,10 @@ function StatCard({ value, label, note }: { value: string | number; label: strin
 
 function FrequencyChip({ frequency }: { frequency: ServiceFrequency }) {
   const styles: Record<ServiceFrequency, string> = {
-    MONTHLY: "bg-sls-green/10 text-sls-green",
-    QUARTERLY: "bg-sls-brass/15 text-[#8A6A33]",
-    YEARLY: "bg-[#4A5A6A]/15 text-[#4A5A6A]",
-    ADHOC: "bg-foreground/[0.06] text-[#7B7668]",
+    MONTHLY: "bg-black text-sls-lime",
+    QUARTERLY: "bg-sls-lime/30 text-black",
+    YEARLY: "bg-secondary text-secondary-foreground",
+    ADHOC: "border border-black/15 bg-white text-muted-foreground",
   };
   return (
     <span className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-[11px] py-1 text-xs font-semibold", styles[frequency])}>
@@ -146,19 +146,19 @@ export function ServicesPage() {
     if (window.confirm(`Delete service "${service.name}"?`)) deleteMutation.mutate(service.id);
   };
 
-  const th = "whitespace-nowrap border-b border-border bg-secondary/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[#57534A]";
-  const td = "border-b border-secondary px-4 py-[13px] align-middle";
+  const th = "whitespace-nowrap border-b border-black/10 bg-secondary/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground";
+  const td = "border-b border-black/10 px-4 py-[13px] align-middle";
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
-          <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">Services</h1>
+          <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-lime" />
+          <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">Services</h1>
           <p className="mt-[7px] text-[14.5px] text-muted-foreground">The service catalogue used for clients, recurring work and templates.</p>
         </div>
         {canManage && !draft ? (
           <div className="pt-1">
-            <Button size="sm" onClick={startCreate} className="h-9 rounded-[10px] px-4 text-sm">
+            <Button size="sm" onClick={startCreate} className="h-9 rounded-full bg-black px-4 text-sm text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
               <Plus className="size-4" /> Add service
             </Button>
           </div>
@@ -166,7 +166,7 @@ export function ServicesPage() {
       </div>
 
       {error ? (
-        <p role="alert" className="mt-4 rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+        <p role="alert" className="mt-4 rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
       ) : null}
 
       {stats ? (
@@ -229,11 +229,11 @@ export function ServicesPage() {
               </Select>
             </Field>
             {error ? (
-              <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+              <p role="alert" className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
             ) : null}
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
-              <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={saveMutation.isPending} className="h-10 rounded-[10px] px-4 text-[13.5px]">Cancel</Button>
-              <Button type="submit" disabled={saveMutation.isPending} className="h-10 rounded-[10px] px-5 text-[13.5px]">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-black/10 pt-4">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={saveMutation.isPending} className="h-10 rounded-full border-black/20 px-4 text-[13.5px] hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">Cancel</Button>
+              <Button type="submit" disabled={saveMutation.isPending} className="h-10 rounded-full bg-black px-5 text-[13.5px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
                 {saveMutation.isPending ? "Saving…" : draft.id ? "Save changes" : "Add service"}
               </Button>
             </div>
@@ -241,21 +241,21 @@ export function ServicesPage() {
         ) : null}
       </Dialog>
 
-      {servicesQuery.isPending ? <LoadingState label="Loading services…" /> : null}
+      {servicesQuery.isPending ? <LoadingState label="Loading services…" skeletonOnly /> : null}
 
       {servicesQuery.isError ? (
-        <div className="rounded-[14px] border border-border bg-card p-5">
+        <div className="rounded-[14px] border border-black/10 bg-card p-5">
           <EmptyState title="Could not load services" description={apiErrorText(servicesQuery.error)} />
         </div>
       ) : null}
 
       {servicesQuery.isSuccess && services.length === 0 && !draft ? (
-        <div className="rounded-[14px] border border-border bg-card px-5 py-[58px] text-center">
-          <Layers className="mx-auto size-[34px] text-[#B9B3A4]" />
-          <h2 className="mt-3.5 font-serif text-lg font-semibold">No services yet</h2>
+        <div className="rounded-[14px] border border-black/10 bg-card px-5 py-[58px] text-center">
+          <Layers className="mx-auto size-[34px] text-muted-foreground" />
+          <h2 className="mt-3.5 text-lg font-semibold">No services yet</h2>
           <p className="mt-1.5 text-[13.5px] text-muted-foreground">Add the first service to your catalogue.</p>
           {canManage ? (
-            <Button size="sm" onClick={startCreate} className="mt-4 h-9 rounded-[10px] px-4 text-sm">
+            <Button size="sm" onClick={startCreate} className="mt-4 h-9 rounded-full bg-black px-4 text-sm text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
               <Plus className="size-4" /> Add service
             </Button>
           ) : null}
@@ -264,10 +264,10 @@ export function ServicesPage() {
 
       {services.length > 0 ? (
         <>
-          <div className="mb-3 grid grid-cols-1 gap-[10px] rounded-[14px] border border-border bg-card p-3 sm:grid-cols-[minmax(220px,1fr)_200px]">
+          <div className="mb-3 grid grid-cols-1 gap-[10px] rounded-[14px] border border-black/10 bg-card p-3 sm:grid-cols-[minmax(220px,1fr)_200px]">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-[13px] top-1/2 size-4 -translate-y-1/2 text-[#8B857A]" />
-              <Input aria-label="Search services" placeholder="Search by name or code…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="h-10 rounded-[10px] border-border bg-secondary/60 pl-[38px] pr-9 text-[13.5px] shadow-none focus-visible:bg-card" />
+              <Search className="pointer-events-none absolute left-[13px] top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input aria-label="Search services" placeholder="Search by name or code…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="h-10 rounded-full border-black/15 bg-secondary/60 pl-[38px] pr-9 text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime" />
               {search ? <button type="button" aria-label="Clear search" onClick={() => { setSearch(""); setPage(1); }} className="absolute right-[9px] top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="size-3.5" /></button> : null}
             </div>
             <Select aria-label="Filter by frequency" value={frequency} onChange={(e) => { setFrequency(e.target.value as "" | ServiceFrequency); setPage(1); }} className={selectClass}>
@@ -278,25 +278,25 @@ export function ServicesPage() {
 
           <div className="mb-3 flex items-center justify-between gap-3">
             <span className="text-[13px] tabular-nums text-muted-foreground">{hasFilters ? `Showing ${pagedServices.length} of ${filtered.length} (filtered from ${services.length}) services` : `Showing ${pagedServices.length} of ${services.length} services`}</span>
-            <span className="text-[12.5px] text-[#8B857A]">Sorted by code</span>
+            <span className="text-[12.5px] text-muted-foreground">Sorted by code</span>
           </div>
 
-          {hasFilters ? <button type="button" onClick={clearFilters} className="mb-4 self-start text-[13px] font-medium text-sls-green hover:underline">Clear all filters</button> : null}
+          {hasFilters ? <button type="button" onClick={clearFilters} className="mb-4 self-start text-[13px] font-medium text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">Clear all filters</button> : null}
 
           {filtered.length === 0 ? (
-            <div className="rounded-[14px] border border-border bg-card px-5 py-[58px] text-center">
-              <Layers className="mx-auto size-[34px] text-[#B9B3A4]" />
-              <h2 className="mt-3.5 font-serif text-lg font-semibold">No services match</h2>
+            <div className="rounded-[14px] border border-black/10 bg-card px-5 py-[58px] text-center">
+              <Layers className="mx-auto size-[34px] text-muted-foreground" />
+              <h2 className="mt-3.5 text-lg font-semibold">No services match</h2>
               <p className="mt-1.5 text-[13.5px] text-muted-foreground">Try a different search term or clear the filters.</p>
-              <Button variant="outline" size="sm" onClick={clearFilters} className="mt-4 h-9 rounded-[10px]">Clear filters</Button>
+              <Button variant="outline" size="sm" onClick={clearFilters} className="mt-4 h-9 rounded-full border-black/20 hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">Clear filters</Button>
             </div>
           ) : (
             <>
               <ul className="flex flex-col gap-3 md:hidden">
                 {pagedServices.map((service) => (
-                  <li key={service.id} className="rounded-[14px] border border-border bg-card p-4">
+                  <li key={service.id} className="rounded-[14px] border border-black/10 bg-card p-4">
                     <div className="flex items-start gap-3">
-                      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-sls-green/10 font-mono text-[12px] font-semibold text-sls-green">
+                      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-black font-mono text-[11px] font-semibold text-sls-lime">
                         {service.code}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -306,11 +306,11 @@ export function ServicesPage() {
                       <FrequencyChip frequency={service.frequency} />
                     </div>
                     {canManage ? (
-                      <div className="mt-3 flex justify-end gap-1.5 border-t border-dashed border-secondary pt-3">
-                        <Button variant="outline" size="sm" onClick={() => startEdit(service)} disabled={!!draft} className="h-8 rounded-lg px-2.5 text-xs">
+                      <div className="mt-3 flex justify-end gap-1.5 border-t border-dashed border-black/15 pt-3">
+                        <Button variant="outline" size="sm" onClick={() => startEdit(service)} disabled={!!draft} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                           <Pencil className="size-3.5" /> Edit
                         </Button>
-                        <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(service)} className="h-8 rounded-lg px-2.5 text-xs">
+                        <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(service)} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                           <Trash2 className="size-3.5" /> Delete
                         </Button>
                       </div>
@@ -319,7 +319,7 @@ export function ServicesPage() {
                 ))}
               </ul>
 
-              <div className="hidden overflow-hidden rounded-[14px] border border-border bg-card md:block">
+              <div className="hidden overflow-hidden rounded-[14px] border border-black/10 bg-card md:block">
                 <div className="no-scrollbar overflow-x-auto">
                   <table aria-label="Services list" className="w-full min-w-[700px] border-collapse">
                     <thead>
@@ -332,19 +332,19 @@ export function ServicesPage() {
                     </thead>
                     <tbody>
                       {pagedServices.map((service) => (
-                        <tr key={service.id} className="transition-colors hover:bg-secondary/50">
+                        <tr key={service.id} className="transition-colors hover:bg-sls-lime/[0.07]">
                           <td className={td}>
-                            <span className="inline-flex items-center rounded-md bg-sls-green/10 px-2 py-1 font-mono text-[12px] font-semibold tracking-[0.02em] text-sls-green">{service.code}</span>
+                            <span className="inline-flex items-center rounded-full bg-black px-2.5 py-1 font-mono text-[12px] font-semibold tracking-[0.02em] text-sls-lime">{service.code}</span>
                           </td>
                           <td className={cn(td, "text-[14.5px] font-medium text-secondary-foreground")}>{service.name}</td>
                           <td className={td}><FrequencyChip frequency={service.frequency} /></td>
                           {canManage ? (
                             <td className={cn(td, "text-right")}>
                               <span className="inline-flex items-center justify-end gap-1.5">
-                                <Button variant="outline" size="sm" onClick={() => startEdit(service)} disabled={!!draft} className="h-8 rounded-lg px-2.5 text-xs">
+                                <Button variant="outline" size="sm" onClick={() => startEdit(service)} disabled={!!draft} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                                   <Pencil className="size-3.5" /> Edit
                                 </Button>
-                                <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(service)} className="h-8 rounded-lg px-2.5 text-xs">
+                                <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(service)} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                                   <Trash2 className="size-3.5" /> Delete
                                 </Button>
                               </span>
@@ -358,11 +358,11 @@ export function ServicesPage() {
               </div>
 
               {filtered.length > 0 ? (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border bg-[#FDFCF9] px-4 py-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-black/10 bg-white px-4 py-3">
                   <span className="text-[13px] tabular-nums text-muted-foreground">Showing {pagedServices.length} of {filtered.length} services · Page {currentPage} of {totalPages}</span>
                   <div className="flex items-center gap-1.5">
-                    <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)} className="grid size-8 place-items-center rounded-lg border border-border bg-card text-secondary-foreground hover:border-[#C9C3B2] hover:text-foreground disabled:opacity-40"><ChevronLeft className="size-3.5" /></button>
-                    <button type="button" aria-label="Next page" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)} className="grid size-8 place-items-center rounded-lg border border-border bg-card text-secondary-foreground hover:border-[#C9C3B2] hover:text-foreground disabled:opacity-40"><ChevronRight className="size-3.5" /></button>
+                    <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)} className="grid size-8 place-items-center rounded-full border border-black/15 bg-white text-secondary-foreground transition-colors hover:border-sls-lime hover:bg-sls-lime/15 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime disabled:opacity-40"><ChevronLeft className="size-3.5" /></button>
+                    <button type="button" aria-label="Next page" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)} className="grid size-8 place-items-center rounded-full border border-black/15 bg-white text-secondary-foreground transition-colors hover:border-sls-lime hover:bg-sls-lime/15 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime disabled:opacity-40"><ChevronRight className="size-3.5" /></button>
                   </div>
                 </div>
               ) : null}

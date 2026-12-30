@@ -40,7 +40,7 @@ export interface ClientTabProps {
 export function TabError({ error }: { error: string | null }) {
   if (!error) return null;
   return (
-    <p className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">
+    <p className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive" role="alert">
       {error}
     </p>
   );
@@ -49,7 +49,7 @@ export function TabError({ error }: { error: string | null }) {
 export function AddButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <div>
-      <Button type="button" size="sm" variant="outline" onClick={onClick} disabled={disabled} className="h-9 rounded-[10px] px-4 text-[13px]">
+      <Button type="button" size="sm" variant="outline" onClick={onClick} disabled={disabled} className="h-9 rounded-full bg-black px-4 text-[13px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
         <Plus className="size-4" />
         {label}
       </Button>
@@ -69,19 +69,19 @@ interface ChildFormProps {
 export function ChildForm({ title, onSubmit, onCancel, submitting, children }: ChildFormProps) {
   return (
     <form
-      className="flex flex-col gap-3 rounded-[14px] border border-border bg-card p-4 sm:p-5"
+      className="flex flex-col gap-3 rounded-[14px] border border-black/10 bg-card p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <p className="font-serif text-[17px] font-semibold">{title}</p>
+      <p className="text-[15px] font-semibold">{title}</p>
       {children}
-      <div className="flex flex-wrap items-center gap-2.5 border-t border-border pt-3.5">
-        <Button type="submit" size="sm" disabled={submitting} className="h-9 rounded-[10px] px-4 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-black/10 pt-3.5">
+        <Button type="submit" size="sm" disabled={submitting} className="h-9 rounded-full bg-black px-4 text-[13px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
           {submitting ? "Saving…" : "Save changes"}
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={submitting} className="h-9 rounded-[10px] px-4 text-[13px]">
+        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={submitting} className="h-9 rounded-full border-black/20 px-4 text-[13px] hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
           Cancel
         </Button>
       </div>
@@ -91,13 +91,13 @@ export function ChildForm({ title, onSubmit, onCancel, submitting, children }: C
 
 /** The rows of a child list. Pass `ChildRow` items. */
 export function ChildList({ children }: { children: ReactNode }) {
-  return <ul className="divide-y divide-secondary overflow-hidden rounded-[14px] border border-border bg-card">{children}</ul>;
+  return <ul className="divide-y divide-black/10 overflow-hidden rounded-[14px] border border-black/10 bg-card">{children}</ul>;
 }
 
 /** One row of a child list: the details, then the actions below on phones and to the right from sm. */
 export function ChildRow({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
-    <li className="flex flex-col gap-2.5 px-4 py-[13px] transition-colors hover:bg-secondary/50 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2.5 px-4 py-[13px] transition-colors hover:bg-sls-lime/[0.07] sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">{children}</div>
       {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
     </li>
@@ -116,13 +116,13 @@ export function RowActions({
   return (
     <>
       {onEdit ? (
-        <Button type="button" size="sm" variant="outline" onClick={onEdit} disabled={disabled} className="h-8 rounded-lg px-2.5 text-xs">
+        <Button type="button" size="sm" variant="outline" onClick={onEdit} disabled={disabled} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
           <Pencil className="size-3.5" />
           Edit
         </Button>
       ) : null}
       {onDelete ? (
-        <Button type="button" size="sm" variant="outline" onClick={onDelete} disabled={disabled} className="h-8 rounded-lg px-2.5 text-xs">
+        <Button type="button" size="sm" variant="outline" onClick={onDelete} disabled={disabled} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
           <Trash2 className="size-3.5" />
           Remove
         </Button>

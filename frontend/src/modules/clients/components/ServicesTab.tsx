@@ -17,8 +17,8 @@ import {
   type ClientTabProps,
 } from "./ChildPanel";
 
-const slsInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
-const slsSelect = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+const slsInput = "h-10 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
+const slsSelect = "h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime";
 
 interface ServiceFormValues {
   serviceCode: string;
@@ -98,7 +98,7 @@ function ServiceForm({ title, initial, options, submitting, onSave, onCancel }: 
         <label className="flex items-center gap-2.5 text-[13.5px] font-medium sm:col-span-2">
           <input
             type="checkbox"
-            className="size-4 accent-sls-green"
+            className="size-4 accent-black"
             checked={values.isActive}
             onChange={(event) => set("isActive", event.target.checked)}
           />
@@ -149,7 +149,7 @@ export function ServicesTab({ client, canEdit }: ClientTabProps) {
       ) : null}
 
       {client.services.length === 0 && editing === null ? (
-        <p className="rounded-[14px] border border-dashed border-border bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
+        <p className="rounded-[14px] border border-dashed border-black/15 bg-card px-5 py-[38px] text-center text-[13.5px] text-muted-foreground">
           No services yet.
         </p>
       ) : null}

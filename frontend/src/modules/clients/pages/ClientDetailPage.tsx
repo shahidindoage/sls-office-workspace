@@ -136,11 +136,11 @@ export function ClientDetailPage() {
   const canEdit = canWrite && active;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col">
-      {clientQuery.isPending ? <LoadingState label="Loading client…" /> : null}
+    <div className="mx-auto flex w-full max-w-7xl flex-col">
+      {clientQuery.isPending ? <LoadingState label="Loading client…" skeletonOnly /> : null}
 
       {clientQuery.isError ? (
-        <div className="rounded-[14px] border border-border bg-card p-5">
+        <div className="rounded-[14px] border border-black/10 bg-card p-5">
           <EmptyState
             icon={Briefcase}
             title={notFound ? "Client not found" : "Could not load this client"}
@@ -150,7 +150,7 @@ export function ClientDetailPage() {
                 : apiErrorText(clientQuery.error)
             }
             action={
-              <Link to="/clients" className="text-sm font-medium text-sls-green hover:underline">
+              <Link to="/clients" className="text-sm font-medium text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">
                 Back to clients
               </Link>
             }
@@ -160,15 +160,15 @@ export function ClientDetailPage() {
 
       {client ? (
         <>
-          <Link to="/clients" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+          <Link to="/clients" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime">
             <ArrowLeft className="size-3.5" /> Back to clients
           </Link>
 
-          <div className="flex flex-wrap items-start justify-between gap-4 rounded-[14px] border border-border bg-card px-4 py-4 sm:px-5 sm:py-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 rounded-[14px] border border-black/10 bg-card px-4 py-4 sm:px-5 sm:py-5">
             <div className="flex min-w-0 items-start gap-3.5">
-              <span aria-hidden="true" className="mt-1.5 hidden h-10 w-[3px] shrink-0 bg-sls-brass sm:block" />
+              <span aria-hidden="true" className="mt-1.5 hidden h-10 w-[3px] shrink-0 bg-sls-lime sm:block" />
               <div className="min-w-0">
-                <h1 className="break-words font-serif text-[26px] font-semibold leading-tight tracking-[-0.012em] sm:text-[31px]">{client.legalName}</h1>
+                <h1 className="break-words text-[26px] font-semibold leading-tight tracking-[-0.012em] sm:text-[31px]">{client.legalName}</h1>
                 <p className="mt-[7px] flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-muted-foreground">
                   <span className="font-mono text-[12.5px] font-medium tracking-[0.02em]">{client.clientCode}</span>
                   <span aria-hidden="true">·</span>
@@ -180,10 +180,10 @@ export function ClientDetailPage() {
                   <span
                     className={cn(
                       "inline-flex items-center gap-[7px] whitespace-nowrap rounded-full px-[11px] py-1 text-xs font-semibold",
-                      active ? "bg-sls-green/10 text-sls-green" : "bg-foreground/[0.06] text-[#7B7668]",
+                      active ? "bg-black text-sls-lime" : "bg-secondary text-muted-foreground",
                     )}
                   >
-                    <span aria-hidden="true" className={cn("size-1.5 rounded-full", active ? "bg-sls-green" : "bg-[#A39D8F]")} />
+                    <span aria-hidden="true" className={cn("size-1.5 rounded-full", active ? "bg-sls-lime" : "bg-[#9ca3af]")} />
                     {active ? "Active" : "Archived"}
                   </span>
                 </p>
@@ -195,7 +195,7 @@ export function ClientDetailPage() {
                 size="sm"
                 disabled={archiveMutation.isPending}
                 onClick={archive}
-                className="h-9 shrink-0 rounded-[10px] px-4 text-[13px]"
+                className="h-9 shrink-0 rounded-full border-black/20 px-4 text-[13px] hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime"
               >
                 <Archive className="size-4" />
                 Archive
@@ -204,7 +204,7 @@ export function ClientDetailPage() {
           </div>
 
           {!active ? (
-            <p className="mt-4 rounded-[10px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[13.5px] text-amber-900">
+            <p className="mt-4 rounded-[12px] border border-black/20 bg-secondary px-3.5 py-2.5 text-[13.5px] text-secondary-foreground" role="status">
               This client is archived
               {client.archivedAt ? ` on ${formatIst(client.archivedAt, false)}` : ""}. Its history is
               kept, but nothing can be changed and it cannot get new work.
@@ -212,13 +212,13 @@ export function ClientDetailPage() {
           ) : null}
 
           {notice ? (
-            <p className="mt-4 rounded-[10px] border border-sls-green/30 bg-sls-green/10 px-3.5 py-2.5 text-[13.5px] text-secondary-foreground">{notice}</p>
+            <p className="mt-4 rounded-[12px] border border-black bg-black/5 px-3.5 py-2.5 text-[13.5px] font-medium" role="status">{notice}</p>
           ) : null}
           {warning ? (
-            <p className="mt-4 rounded-[10px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[13.5px] text-amber-900">{warning}</p>
+            <p className="mt-4 rounded-[12px] border border-black/20 bg-secondary px-3.5 py-2.5 text-[13.5px] text-secondary-foreground" role="status">{warning}</p>
           ) : null}
           {error && tab !== "overview" ? (
-            <p className="mt-4 rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+            <p className="mt-4 rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] font-medium text-destructive" role="alert">{error}</p>
           ) : null}
 
           <nav
@@ -237,13 +237,13 @@ export function ClientDetailPage() {
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors",
                     selected
-                      ? "bg-sls-green text-primary-foreground"
-                      : "border border-border bg-card text-secondary-foreground hover:border-[#C9C3B2] hover:text-foreground",
+                      ? "bg-black font-semibold text-sls-lime"
+                      : "border border-black/15 bg-white text-secondary-foreground hover:border-sls-lime hover:bg-sls-lime/10 hover:text-black",
                   )}
                 >
                   {entry.label}
                   {count !== null ? (
-                    <span className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", selected ? "bg-primary-foreground/20" : "bg-secondary text-muted-foreground")}>
+                    <span className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", selected ? "bg-sls-lime/25 text-sls-lime" : "bg-secondary text-muted-foreground")}>
                       {count}
                     </span>
                   ) : null}

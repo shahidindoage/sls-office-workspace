@@ -240,7 +240,12 @@ export async function transitionTask(id: string, input: TransitionInput, actor: 
     }
     if (old.stage === "CLOSED" && !input.reason?.trim()) throw badRequest("A reason is required to reopen a task");
     if (input.to === "CLOSED") {
-      if (old.subtasks.some((subtask) => subtask.stage !== "CLOSED")) throw conflict("Open subtasks block closure");
+      const openSubtasks = old.subtasks.filter((subtask) => subtask.stage !== "CLOSED");
+      if (openSubtasks.length > 0) {
+        const names = openSubtasks.slice(0, 3).map((subtask) => subtask.taskNo).join(", ");
+        const extra = openSubtasks.length > 3 ? ` and ${openSubtasks.length - 3} more` : "";
+        throw conflict(`Open subtasks block closure: ${names}${extra}. Close them first.`);
+      }
       if (old.needsPartnerApproval && old.deliveries.length === 0) throw conflict("Delivery or filing evidence is required before closure");
     }
     if (old.source === "CLIENT_REQUEST" && old.stage === "INTAKE" && input.to !== "AWAITING_ACCEPTANCE") throw conflict("Client-request intake must be accepted first");

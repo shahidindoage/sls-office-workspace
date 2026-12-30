@@ -14,7 +14,7 @@ export function FilesTab({ clientId, canEdit }: FilesTabProps) {
       {canEdit ? (
         <FileUploader entityId={clientId} onUploaded={() => query.refetch()} />
       ) : null}
-      <div className="rounded-[14px] border border-border bg-card p-4 sm:p-5">
+      <div className="rounded-[14px] border border-black/10 bg-card p-4 sm:p-5">
           <FileList entityType="CLIENT" entityId={clientId} files={query.data ?? []} isLoading={query.isPending} />
       </div>
     </div>

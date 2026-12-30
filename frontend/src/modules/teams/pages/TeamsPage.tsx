@@ -13,8 +13,8 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { createTeam, deleteTeam, teamsKeys, updateTeam, useTeams, type Team } from "../api";
 
-const inputClass = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
-const TEAM_DOT_COLORS = ["#1C4A38", "#A98548", "#9C5B40", "#4A5A6A", "#161512"];
+const inputClass = "h-10 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
+const TEAM_DOT_COLORS = ["#111111", "#65a30d", "#6b7280", "#000000", "#9ca3af"];
 
 function teamDotColor(teamName: string): string {
   let sum = 0;
@@ -29,9 +29,9 @@ function initials(name: string): string {
 
 function StatCard({ value, label, note }: { value: string | number; label: string; note: string }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card px-[18px] pb-[15px] pt-4">
-      <div className="font-serif text-[30px] font-semibold leading-[1.1]">{value}</div>
-      <div className="mt-[9px] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#57534A]">{label}</div>
+    <div className="rounded-[14px] border border-black/10 bg-card px-[18px] pb-[15px] pt-4">
+      <div className="text-[30px] font-semibold leading-[1.1]">{value}</div>
+      <div className="mt-[9px] text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
       <div className="mt-[3px] text-[12.5px] text-muted-foreground">{note}</div>
     </div>
   );
@@ -110,8 +110,8 @@ export function TeamsPage() {
     if (draft) saveMutation.mutate(draft);
   };
 
-  const th = "whitespace-nowrap border-b border-border bg-secondary/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-[#57534A]";
-  const td = "border-b border-secondary px-4 py-[13px] align-middle";
+  const th = "whitespace-nowrap border-b border-black/10 bg-secondary/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground";
+  const td = "border-b border-black/10 px-4 py-[13px] align-middle";
 
   const confirmDelete = (team: Team) => {
     if (window.confirm(`Delete team "${team.name}"?`)) deleteMutation.mutate(team.id);
@@ -120,13 +120,13 @@ export function TeamsPage() {
     <div className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-brass" />
-          <h1 className="font-serif text-[31px] font-semibold leading-tight tracking-[-0.012em]">Teams</h1>
+          <span aria-hidden="true" className="mb-3 block h-[3px] w-[42px] bg-sls-lime" />
+          <h1 className="text-[31px] font-semibold leading-tight tracking-[-0.012em]">Teams</h1>
           <p className="mt-[7px] text-[14.5px] text-muted-foreground">Each team is led by a Manager (TL) or a Partner.</p>
         </div>
         {canManage && !draft ? (
           <div className="pt-1">
-            <Button size="sm" onClick={startCreate} className="h-9 rounded-[10px] px-4 text-sm">
+            <Button size="sm" onClick={startCreate} className="h-9 rounded-full bg-black px-4 text-sm text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
               <Plus className="size-4" /> Add team
             </Button>
           </div>
@@ -134,7 +134,7 @@ export function TeamsPage() {
       </div>
 
       {error ? (
-        <p role="alert" className="mt-4 rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+        <p role="alert" className="mt-4 rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
       ) : null}
 
       {stats ? (
@@ -179,11 +179,11 @@ export function TeamsPage() {
               />
             </Field>
             {error ? (
-              <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+              <p role="alert" className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
             ) : null}
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
-              <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={saveMutation.isPending} className="h-10 rounded-[10px] px-4 text-[13.5px]">Cancel</Button>
-              <Button type="submit" disabled={saveMutation.isPending} className="h-10 rounded-[10px] px-5 text-[13.5px]">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-black/10 pt-4">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={saveMutation.isPending} className="h-10 rounded-full border-black/20 px-4 text-[13.5px] hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">Cancel</Button>
+              <Button type="submit" disabled={saveMutation.isPending} className="h-10 rounded-full bg-black px-5 text-[13.5px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
                 {saveMutation.isPending ? "Saving…" : draft.id ? "Save changes" : "Add team"}
               </Button>
             </div>
@@ -191,23 +191,23 @@ export function TeamsPage() {
         ) : null}
       </Dialog>
 
-      {teamsQuery.isPending ? <LoadingState label="Loading teams…" /> : null}
+      {teamsQuery.isPending ? <LoadingState label="Loading teams…" skeletonOnly /> : null}
 
       {teamsQuery.isError ? (
-        <div className="rounded-[14px] border border-border bg-card p-5">
+        <div className="rounded-[14px] border border-black/10 bg-card p-5">
           <EmptyState title="Could not load teams" description={apiErrorText(teamsQuery.error)} />
         </div>
       ) : null}
 
       {teamsQuery.isSuccess && teams.length === 0 && !draft ? (
-        <div className="rounded-[14px] border border-border bg-card px-5 py-[58px] text-center">
-          <Network className="mx-auto size-[34px] text-[#B9B3A4]" />
-          <h2 className="mt-3.5 font-serif text-lg font-semibold">No teams yet</h2>
+        <div className="rounded-[14px] border border-black/10 bg-card px-5 py-[58px] text-center">
+          <Network className="mx-auto size-[34px] text-muted-foreground" />
+          <h2 className="mt-3.5 text-lg font-semibold">No teams yet</h2>
           <p className="mt-1.5 text-[13.5px] text-muted-foreground">
             {canManage ? "Add the first team to start organising staff." : "Teams will appear here once they are created."}
           </p>
           {canManage ? (
-            <Button size="sm" onClick={startCreate} className="mt-4 h-9 rounded-[10px] px-4 text-sm">
+            <Button size="sm" onClick={startCreate} className="mt-4 h-9 rounded-full bg-black px-4 text-sm text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
               <Plus className="size-4" /> Add team
             </Button>
           ) : null}
@@ -218,12 +218,12 @@ export function TeamsPage() {
         <>
           <div className="mb-3 flex items-center justify-between gap-3">
             <span className="text-[13px] tabular-nums text-muted-foreground">Showing {teams.length} of {teams.length} teams</span>
-            <span className="text-[12.5px] text-[#8B857A]">Sorted by name</span>
+            <span className="text-[12.5px] text-muted-foreground">Sorted by name</span>
           </div>
 
           <ul className="flex flex-col gap-3 md:hidden">
             {teams.map((team) => (
-              <li key={team.id} className="rounded-[14px] border border-border bg-card p-4">
+              <li key={team.id} className="rounded-[14px] border border-black/10 bg-card p-4">
                 <div className="flex items-start gap-3">
                   <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white" style={{ background: teamDotColor(team.name) }}>
                     {initials(team.name) || "?"}
@@ -232,7 +232,7 @@ export function TeamsPage() {
                     <p className="text-[15px] font-semibold leading-snug">{team.name}</p>
                     <p className="mt-0.5 text-[12.5px] text-muted-foreground">{team.memberCount} member{team.memberCount === 1 ? "" : "s"}</p>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-[#FDFCF9] px-2.5 py-1 text-[11px] font-semibold tracking-[0.04em] text-secondary-foreground">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-black/10 bg-white px-2.5 py-1 text-[11px] font-semibold tracking-[0.04em] text-secondary-foreground">
                     <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: teamDotColor(team.name) }} />
                     {team.name}
                   </span>
@@ -246,11 +246,11 @@ export function TeamsPage() {
                   ) : null}
                 </p>
                 {canManage ? (
-                  <div className="mt-3 flex justify-end gap-1.5 border-t border-dashed border-secondary pt-3">
-                    <Button variant="outline" size="sm" onClick={() => startEdit(team)} disabled={!!draft} className="h-8 rounded-lg px-2.5 text-xs">
+                  <div className="mt-3 flex justify-end gap-1.5 border-t border-dashed border-black/15 pt-3">
+                    <Button variant="outline" size="sm" onClick={() => startEdit(team)} disabled={!!draft} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                       <Pencil className="size-3.5" /> Edit
                     </Button>
-                    <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(team)} className="h-8 rounded-lg px-2.5 text-xs">
+                    <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(team)} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                       <Trash2 className="size-3.5" /> Delete
                     </Button>
                   </div>
@@ -259,7 +259,7 @@ export function TeamsPage() {
             ))}
           </ul>
 
-          <div className="hidden overflow-hidden rounded-[14px] border border-border bg-card md:block">
+          <div className="hidden overflow-hidden rounded-[14px] border border-black/10 bg-card md:block">
             <div className="no-scrollbar overflow-x-auto">
               <table aria-label="Teams list" className="w-full min-w-[760px] border-collapse">
                 <thead>
@@ -272,7 +272,7 @@ export function TeamsPage() {
                 </thead>
                 <tbody>
                   {teams.map((team) => (
-                    <tr key={team.id} className="transition-colors hover:bg-secondary/50">
+                    <tr key={team.id} className="transition-colors hover:bg-sls-lime/[0.07]">
                       <td className={td}>
                         <div className="flex min-w-[200px] items-center gap-3">
                           <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-white" style={{ background: teamDotColor(team.name) }}>
@@ -294,19 +294,19 @@ export function TeamsPage() {
                             ) : null}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] font-semibold text-[#A39D8F]">Not assigned</span>
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-dashed border-black/20 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">Not assigned</span>
                         )}
                       </td>
                       <td className={cn(td, "whitespace-nowrap text-[13.5px] tabular-nums text-secondary-foreground")}>
-                        <span className="inline-flex items-center gap-1.5"><Users className="size-3.5 text-[#8B857A]" />{team.memberCount}</span>
+                        <span className="inline-flex items-center gap-1.5"><Users className="size-3.5 text-muted-foreground" />{team.memberCount}</span>
                       </td>
                       {canManage ? (
                         <td className={cn(td, "text-right")}>
                           <span className="inline-flex items-center justify-end gap-1.5">
-                            <Button variant="outline" size="sm" onClick={() => startEdit(team)} disabled={!!draft} className="h-8 rounded-lg px-2.5 text-xs">
+                            <Button variant="outline" size="sm" onClick={() => startEdit(team)} disabled={!!draft} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                               <Pencil className="size-3.5" /> Edit
                             </Button>
-                            <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(team)} className="h-8 rounded-lg px-2.5 text-xs">
+                            <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={() => confirmDelete(team)} className="h-8 rounded-full border-black/20 px-2.5 text-xs hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">
                               <Trash2 className="size-3.5" /> Delete
                             </Button>
                           </span>

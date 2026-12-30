@@ -94,13 +94,13 @@ export function clientFormToUpdate(values: ClientFormValues): ClientDetailsInput
   };
 }
 
-const formInput = "h-10 rounded-[10px] border-border bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-card";
-const formSelect = "h-10 rounded-[10px] border-border bg-card text-[13.5px] shadow-none";
+const formInput = "h-10 rounded-full border-black/15 bg-secondary/60 px-[13px] text-[13.5px] shadow-none focus-visible:bg-white focus-visible:ring-sls-lime";
+const formSelect = "h-10 rounded-full border-black/15 bg-white text-[13.5px] shadow-none focus-visible:ring-sls-lime";
 
 function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-4 sm:p-5">
-      <legend className="px-1 font-serif text-[17px] font-semibold">{title}</legend>
+    <fieldset className="flex flex-col gap-3.5 rounded-[14px] border border-black/10 bg-card p-4 sm:p-5">
+      <legend className="px-1 text-[15px] font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
@@ -190,12 +190,12 @@ export function ClientForm({
       {extra}
 
       {error ? (
-        <p role="alert" className="rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
+        <p role="alert" className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-[13.5px] text-destructive">{error}</p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting} className="h-10 rounded-[10px] px-4 text-[13.5px]">Cancel</Button>
-        <Button type="submit" disabled={submitting} className="h-10 rounded-[10px] px-5 text-[13.5px]">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-black/10 pt-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting} className="h-10 rounded-full border-black/20 px-4 text-[13.5px] hover:border-sls-lime hover:bg-sls-lime/10 focus-visible:ring-sls-lime">Cancel</Button>
+        <Button type="submit" disabled={submitting} className="h-10 rounded-full bg-black px-5 text-[13.5px] text-sls-lime hover:bg-neutral-800 focus-visible:ring-sls-lime">
           {submitting ? "Saving…" : submitLabel}
         </Button>
       </div>
@@ -207,7 +207,7 @@ export function ClientForm({
 export function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#57534A]">{label}</dt>
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-words text-[13.5px] leading-relaxed text-secondary-foreground">{value || "—"}</dd>
     </div>
   );
@@ -216,7 +216,7 @@ export function Detail({ label, value }: { label: string; value: string | null |
 /** The client's details for people who cannot edit them: Team Members, and archived clients. */
 export function ClientDetailsView({ client }: { client: Client }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-[14px] border border-border bg-card p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-[14px] border border-black/10 bg-card p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
       <Detail label="Trade name" value={client.tradeName} />
       <Detail label="Type of entity" value={ENTITY_TYPE_LABELS[client.entityType]} />
       <Detail label="Work starts" value={client.startPeriod} />

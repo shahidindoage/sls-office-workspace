@@ -37,6 +37,9 @@ Thumbs.db
 AGENTS.md
 docs/SLS_Build_Plan.md
 docs/SLS_Modules_Specification.md
+docs/SLS_Manual_Testing_and_Client_Demo_Guide.md
 
 
 /design
+
+.claude/
