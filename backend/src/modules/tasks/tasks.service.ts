@@ -8,6 +8,8 @@ import { istDateKey, parseDateKey } from "../../lib/time.js";
 import { badRequest, conflict, forbidden, notFound } from "../../middleware/error.js";
 import { clientsInScope } from "../clients/clients.service.js";
 import { requireFileVisible } from "../files/files.service.js";
+import { notify, type NotifyInput } from "../notifications/notifications.service.js";
+import { enqueueEmails } from "../../lib/jobs.js";
 import type { CreateTaskInput, TaskListQuery, TransitionInput, UpdateTaskInput } from "./tasks.schemas.js";
 
 export type Actor = { id: string; role: Role; staffId?: string; ip?: string | null };
@@ -26,7 +28,7 @@ export const LEGAL_TRANSITIONS: Record<TaskStage, readonly TaskStage[]> = {
   CLOSED: ["TODO"],
 };
 
-const staffSelect = { id: true, fullName: true, role: true, teamId: true, tlStaffId: true } satisfies Prisma.StaffSelect;
+const staffSelect = { id: true, fullName: true, role: true, teamId: true, tlStaffId: true, userId: true } satisfies Prisma.StaffSelect;
 const taskInclude = {
   client: { select: { id: true, clientCode: true, legalName: true, status: true } },
   creator: { select: { id: true, loginId: true, staff: { select: { fullName: true } } } },
@@ -175,8 +177,65 @@ function auditInput(actor: Actor, action: string, id: string, before?: unknown, 
   return { actorUserId: actor.id, actorRole: actor.role, action, entityType: "task", entityId: id, before, after, ip: actor.ip };
 }
 
+// --- Notifications (Module 1.6) ---------------------------------------------------------------
+
+/** Email delivery ids created inside a transaction. They are queued only after it has committed. */
+type EmailOutbox = string[];
+type Notice = Omit<NotifyInput, "userId" | "entityType" | "entityId" | "createdBy">;
+
+const taskLink = (id: string) => `/tasks/${id}`;
+const label = (task: { taskNo: string; title: string }) => `${task.taskNo} ${task.title}`;
+const dueText = (targetDate: Date | null) => (targetDate ? ` Due on ${istDateKey(targetDate)}.` : "");
+const RETURN_LABELS: Record<string, string> = { TODO: "to do", IN_PROGRESS: "in progress", WAITING_FOR_CLIENT: "waiting for the client" };
+
+/** Notify the user behind a staff record. Staff without a login, and the actor, are skipped. */
+async function notifyStaff(
+  tx: Prisma.TransactionClient,
+  staff: { userId: string | null } | null,
+  notice: Notice,
+  taskId: string,
+  outbox: EmailOutbox,
+): Promise<void> {
+  if (!staff?.userId) return;
+  await notify(tx, { ...notice, userId: staff.userId, entityType: "task", entityId: taskId }, outbox);
+}
+
+/** Notify every active Partner. The actor is skipped by notify(). */
+async function notifyPartners(tx: Prisma.TransactionClient, notice: Notice, taskId: string, outbox: EmailOutbox): Promise<void> {
+  const partners = await tx.user.findMany({ where: { role: "PARTNER", isActive: true }, select: { id: true } });
+  for (const partner of partners) {
+    await notify(tx, { ...notice, userId: partner.id, entityType: "task", entityId: taskId }, outbox);
+  }
+}
+
+/** Queues the emails a transaction collected. Call only after the transaction has committed. */
+async function sendEmails(outbox: EmailOutbox): Promise<void> {
+  await enqueueEmails(outbox);
+}
+
+/** Tells whoever the task now waits for (or came back to) that it moved. */
+async function notifyTransition(tx: Prisma.TransactionClient, old: TaskRow, input: TransitionInput, actor: Actor, outbox: EmailOutbox): Promise<void> {
+  const notice = { linkUrl: taskLink(old.id), actorUserId: actor.id };
+  const name = label(old);
+
+  if (input.to === "IN_REVIEW" && old.stage !== "IN_REVIEW") {
+    await notifyStaff(tx, old.reviewer, { ...notice, type: "REVIEW_REQUESTED", title: `Review requested: ${name}`, body: `${name} is waiting for your review.` }, old.id, outbox);
+  }
+  if (input.to === "PARTNER_APPROVAL") {
+    await notifyPartners(tx, { ...notice, type: "APPROVAL_REQUESTED", title: `Approval requested: ${name}`, body: `${name} needs Partner approval.` }, old.id, outbox);
+  }
+  if (old.stage === "IN_REVIEW" && ["TODO", "IN_PROGRESS", "WAITING_FOR_CLIENT"].includes(input.to)) {
+    const where = RETURN_LABELS[input.to];
+    await notifyStaff(tx, old.assignee, { ...notice, type: "REMINDER", title: `Returned to you: ${name}`, body: `Review sent this task back to ${where}${input.reason ? `: ${input.reason}` : "."}` }, old.id, outbox);
+  }
+  if (old.stage === "CLOSED" && input.to === "TODO") {
+    await notifyStaff(tx, old.assignee, { ...notice, type: "REMINDER", title: `Reopened: ${name}`, body: `This task was reopened${input.reason ? `: ${input.reason}` : "."}` }, old.id, outbox);
+  }
+}
+
 export async function createTask(input: CreateTaskInput, actor: Actor): Promise<TaskDto> {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const task = await prisma.$transaction(async (tx) => {
     if (input.clientId) {
       const client = (await clientsInScope([input.clientId], actor)).get(input.clientId);
       if (!client) throw notFound("Client not found");
@@ -213,8 +272,13 @@ export async function createTask(input: CreateTaskInput, actor: Actor): Promise<
     });
     await tx.taskStageHistory.create({ data: { taskId: row.id, fromStage: null, toStage: stage, byUserId: actor.id } });
     await writeAudit(tx, auditInput(actor, "task.create", row.id, undefined, { taskNo, stage, assigneeId: row.assigneeId }));
+    if (stage === "TODO") {
+      await notifyStaff(tx, row.assignee, { type: "ASSIGNED", title: `New task: ${label(row)}`, body: `${label(row)} has been assigned to you.${dueText(row.targetDate)}`, linkUrl: taskLink(row.id), actorUserId: actor.id }, row.id, emails);
+    }
     return toTask(row);
   });
+  await sendEmails(emails);
+  return task;
 }
 
 export async function listTasks(query: TaskListQuery, actor: Actor) {
@@ -280,7 +344,8 @@ export async function updateTask(id: string, input: UpdateTaskInput, actor: Acto
 }
 
 export async function transitionTask(id: string, input: TransitionInput, actor: Actor) {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const task = await prisma.$transaction(async (tx) => {
     const old = await requireTask(tx, id, actor, true);
     if (!LEGAL_TRANSITIONS[old.stage].includes(input.to)) throw conflict(`Cannot move a task from ${old.stage} to ${input.to}`);
     if (old.stage === "PARTNER_APPROVAL" && actor.role !== "PARTNER") throw forbidden("Only a Partner can approve this task");
@@ -315,8 +380,11 @@ export async function transitionTask(id: string, input: TransitionInput, actor: 
     });
     await tx.taskStageHistory.create({ data: { taskId: id, fromStage: old.stage, toStage: input.to, byUserId: actor.id, reason: input.reason ?? null } });
     await writeAudit(tx, auditInput(actor, "task.transition", id, { stage: old.stage }, { stage: input.to, reason: input.reason }));
+    await notifyTransition(tx, old, input, actor, emails);
     return toTask(row);
   });
+  await sendEmails(emails);
+  return task;
 }
 
 export async function addComment(id: string, body: string, actor: Actor) {
@@ -394,7 +462,8 @@ export async function changeTargetDate(id: string, newDate: string | undefined, 
 
 export async function acceptTask(id: string, actor: Actor): Promise<TaskDto> {
   if (actor.role !== "PARTNER" && actor.role !== "MANAGER_TL") throw forbidden("Only a Team Lead or Partner can accept client-request intake");
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const task = await prisma.$transaction(async (tx) => {
     const old = await requireTask(tx, id, actor, true);
     if (old.stage !== "INTAKE") throw conflict("Only intake tasks can be accepted");
     if (!old.assigneeId || !old.reviewerId) throw conflict("An intake needs an assignee and reviewer before acceptance");
@@ -404,8 +473,11 @@ export async function acceptTask(id: string, actor: Actor): Promise<TaskDto> {
       { taskId: id, fromStage: "AWAITING_ACCEPTANCE", toStage: "TODO", byUserId: actor.id, reason: "Allocated to assignee" },
     ] });
     await writeAudit(tx, auditInput(actor, "task.accept", id, { stage: old.stage }, { stage: row.stage, assigneeId: row.assigneeId }));
+    await notifyStaff(tx, row.assignee, { type: "ASSIGNED", title: `New task: ${label(row)}`, body: `${label(row)} was accepted from intake and assigned to you.${dueText(row.targetDate)}`, linkUrl: taskLink(row.id), actorUserId: actor.id }, row.id, emails);
     return toTask(row);
   });
+  await sendEmails(emails);
+  return task;
 }
 
 export async function reopenTask(id: string, reason: string, actor: Actor): Promise<TaskDto> {
@@ -413,18 +485,23 @@ export async function reopenTask(id: string, reason: string, actor: Actor): Prom
 }
 
 export async function reassignTask(id: string, assigneeId: string, actor: Actor): Promise<TaskDto> {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const task = await prisma.$transaction(async (tx) => {
     const old = await requireTask(tx, id, actor, true);
     if (actor.role === "TEAM_MEMBER" && old.assigneeId !== actor.staffId) throw forbidden("Only the assignee or a Team Lead can reassign this task");
     const assignee = await requireActiveAssignee(tx, assigneeId, actor);
     const row = await tx.task.update({ where: { id }, data: { assigneeId, reviewerId: assignee.tlStaffId ?? old.reviewerId }, include: taskInclude });
     await writeAudit(tx, auditInput(actor, "task.reassign", id, { assigneeId: old.assigneeId }, { assigneeId }));
+    await notifyStaff(tx, row.assignee, { type: "ASSIGNED", title: `Assigned to you: ${label(row)}`, body: `${label(row)} was reassigned to you.${dueText(row.targetDate)}`, linkUrl: taskLink(row.id), actorUserId: actor.id }, row.id, emails);
     return toTask(row);
   });
+  await sendEmails(emails);
+  return task;
 }
 
 export async function createTransfer(id: string, toStaffId: string, reason: string, actor: Actor) {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const transfer = await prisma.$transaction(async (tx) => {
     const task = await requireTask(tx, id, actor, true);
     if (
       task.assigneeId !== actor.staffId &&
@@ -435,28 +512,47 @@ export async function createTransfer(id: string, toStaffId: string, reason: stri
     }
     if (toStaffId === task.assigneeId) throw badRequest("The transfer recipient must be different");
     // No assignee rule here: the requesting Team Member must be able to name another recipient.
-    await requireActiveStaff(tx, toStaffId);
-    const transfer = await tx.taskTransfer.create({ data: { taskId: id, fromStaffId: task.assigneeId, toStaffId, reason } });
-    await writeAudit(tx, auditInput(actor, "task.transfer.request", id, undefined, { transferId: transfer.id, toStaffId }));
-    return transfer;
+    const recipient = await requireActiveStaff(tx, toStaffId);
+    const created = await tx.taskTransfer.create({ data: { taskId: id, fromStaffId: task.assigneeId, toStaffId, reason } });
+    await writeAudit(tx, auditInput(actor, "task.transfer.request", id, undefined, { transferId: created.id, toStaffId }));
+    await notifyStaff(tx, task.reviewer, { type: "TRANSFER", title: `Transfer requested: ${label(task)}`, body: `${task.assignee.fullName} asked to transfer ${label(task)} to ${recipient.fullName}. Reason: ${reason}`, linkUrl: taskLink(id), actorUserId: actor.id }, id, emails);
+    return created;
   });
+  await sendEmails(emails);
+  return transfer;
 }
 
 export async function decideTransfer(id: string, transferId: string, approve: boolean, actor: Actor) {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const updated = await prisma.$transaction(async (tx) => {
     const task = await requireTask(tx, id, actor, true);
     if (actor.role !== "PARTNER" && !(actor.role === "MANAGER_TL" && task.reviewerId === actor.staffId)) throw forbidden("Only the reviewer or Partner can approve a transfer");
     const transfer = await tx.taskTransfer.findFirst({ where: { id: transferId, taskId: id, status: "PENDING" } });
     if (!transfer) throw notFound("Pending transfer not found");
     const status = approve ? "APPROVED" : "REJECTED";
-    const updated = await tx.taskTransfer.update({ where: { id: transferId }, data: { status, approverId: actor.id } });
+    const row = await tx.taskTransfer.update({ where: { id: transferId }, data: { status, approverId: actor.id } });
     await writeAudit(tx, auditInput(actor, "task.transfer.decide", id, { status: transfer.status }, { status, transferId }));
-    return updated;
+
+    const people = await tx.staff.findMany({ where: { id: { in: [transfer.fromStaffId, transfer.toStaffId] } }, select: staffSelect });
+    const requester = people.find((person) => person.id === transfer.fromStaffId) ?? null;
+    const recipient = people.find((person) => person.id === transfer.toStaffId) ?? null;
+    const name = label(task);
+    if (approve) {
+      // No link for the recipient: the task opens for them only once they have acknowledged the transfer.
+      await notifyStaff(tx, recipient, { type: "TRANSFER", title: `Transfer approved: ${name}`, body: `${name} was transferred to you. It shows in your tasks once you acknowledge the transfer.`, actorUserId: actor.id }, id, emails);
+      await notifyStaff(tx, requester, { type: "TRANSFER", title: `Transfer approved: ${name}`, body: `Your request to transfer ${name} to ${recipient?.fullName ?? "another team member"} was approved.`, linkUrl: taskLink(id), actorUserId: actor.id }, id, emails);
+    } else {
+      await notifyStaff(tx, requester, { type: "TRANSFER", title: `Transfer rejected: ${name}`, body: `Your request to transfer ${name} was rejected.`, linkUrl: taskLink(id), actorUserId: actor.id }, id, emails);
+    }
+    return row;
   });
+  await sendEmails(emails);
+  return updated;
 }
 
 export async function acknowledgeTransfer(id: string, transferId: string, actor: Actor): Promise<TaskDto> {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const result = await prisma.$transaction(async (tx) => {
     const transfer = await tx.taskTransfer.findFirst({ where: { id: transferId, taskId: id, status: "APPROVED" } });
     if (!transfer) throw notFound("Approved transfer not found");
     if (transfer.toStaffId !== actor.staffId) {
@@ -480,34 +576,45 @@ export async function acknowledgeTransfer(id: string, transferId: string, actor:
     });
     await tx.taskTransfer.update({ where: { id: transferId }, data: { status: "ACKNOWLEDGED" } });
     await writeAudit(tx, auditInput(actor, "task.transfer.acknowledge", id, { assigneeId: task.assigneeId }, { assigneeId: row.assigneeId, transferId }));
+    await notifyStaff(tx, task.assignee, { type: "TRANSFER", title: `Transfer complete: ${label(task)}`, body: `The transfer of ${label(task)} was acknowledged. You are no longer its assignee.`, linkUrl: taskLink(id), actorUserId: actor.id }, id, emails);
     return toTask(row);
   });
+  await sendEmails(emails);
+  return result;
 }
 
 export async function addSubmission(id: string, note: string | undefined, actor: Actor) {
   const task = await requireTask(prisma, id, actor, true);
   if (task.assigneeId !== actor.staffId && actor.role !== "PARTNER") throw forbidden("Only the assignee can submit work");
   if (!["IN_PROGRESS", "WAITING_FOR_CLIENT"].includes(task.stage)) throw conflict("Work can only be submitted from an active task");
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const result = await prisma.$transaction(async (tx) => {
     const submission = await tx.taskSubmission.create({ data: { taskId: id, submittedBy: actor.id, note: note ?? null } });
     const row = await tx.task.update({ where: { id }, data: { stage: "IN_REVIEW" }, include: taskInclude });
     await tx.taskStageHistory.create({ data: { taskId: id, fromStage: task.stage, toStage: "IN_REVIEW", byUserId: actor.id, reason: "Submitted for review" } });
     await writeAudit(tx, auditInput(actor, "task.submit", id, { stage: task.stage }, { stage: row.stage, submissionId: submission.id }));
+    await notifyStaff(tx, task.reviewer, { type: "REVIEW_REQUESTED", title: `Review requested: ${label(task)}`, body: `${label(task)} was submitted for your review${note ? `: ${note}` : "."}`, linkUrl: taskLink(id), actorUserId: actor.id }, id, emails);
     return toTask(row);
   });
+  await sendEmails(emails);
+  return result;
 }
 
 export async function decideSubmission(id: string, submissionId: string, accept: boolean, actor: Actor) {
-  return prisma.$transaction(async (tx) => {
+  const emails: EmailOutbox = [];
+  const status = await prisma.$transaction(async (tx) => {
     const task = await requireTask(tx, id, actor, true);
     if (task.reviewerId !== actor.staffId && actor.role !== "PARTNER") throw forbidden("Only the reviewer or Partner can decide a submission");
     const submission = await tx.taskSubmission.findFirst({ where: { id: submissionId, taskId: id, status: "SUBMITTED" } });
     if (!submission) throw notFound("Submitted work not found");
-    const status = accept ? "ACCEPTED" : "RETURNED";
-    await tx.taskSubmission.update({ where: { id: submissionId }, data: { status } });
-    await writeAudit(tx, auditInput(actor, "task.submission.decide", id, { status: submission.status }, { status, submissionId }));
-    return status;
+    const decided = accept ? "ACCEPTED" : "RETURNED";
+    await tx.taskSubmission.update({ where: { id: submissionId }, data: { status: decided } });
+    await writeAudit(tx, auditInput(actor, "task.submission.decide", id, { status: submission.status }, { status: decided, submissionId }));
+    await notify(tx, { userId: submission.submittedBy, type: "REMINDER", title: `Submission ${decided.toLowerCase()}: ${label(task)}`, body: `Your submission for ${label(task)} was ${decided.toLowerCase()} by review.`, linkUrl: taskLink(id), entityType: "task", entityId: id, actorUserId: actor.id }, emails);
+    return decided;
   });
+  await sendEmails(emails);
+  return status;
 }
 
 export async function createSubtask(parentId: string, input: CreateTaskInput, actor: Actor): Promise<TaskDto> {

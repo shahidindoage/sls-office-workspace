@@ -1,7 +1,9 @@
-import { Bell, ChevronLeft, ChevronRight, LogOut, ShieldCheck, Menu, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, LogOut, ShieldCheck, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/modules/notifications/components/NotificationBell";
 import { NAV_SECTIONS, navForRole } from "./nav";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, useAuth } from "@/lib/auth";
@@ -48,9 +50,13 @@ function TopbarBreadcrumb() {
       }
     }
   }
-  // Change password is not a sidebar page — give it its own breadcrumb.
+  // Change password and notifications are not sidebar pages — give them their own breadcrumb.
   if (!label && pathname === "/change-password") {
     label = "Change Password";
+    sectionTitle = "Account";
+  }
+  if (!label && pathname === "/notifications") {
+    label = "Notifications";
     sectionTitle = "Account";
   }
   if (!label) return null;
@@ -300,6 +306,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout, isLoading } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const queryClient = useQueryClient();
 
   // While the session is being checked, show only the Lottie loader —
   // no header, sidebar or footer around it.
@@ -315,6 +322,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const handleLogout = async () => {
     await logout();
+    // Drop cached lists (clients, tasks, notifications) so the next person who signs in
+    // in this tab never sees the previous user's data while their own loads.
+    queryClient.clear();
     setMobileOpen(false);
     navigate("/login");
   };
@@ -417,15 +427,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <TopbarBreadcrumb />
 
           <div className="ml-auto flex min-w-0 items-center gap-2">
-            {/* Notifications — Module 1.6 will wire this up; placeholder only for now. */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              title="Notifications — coming soon"
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-card text-secondary-foreground transition-colors hover:border-sls-lime hover:bg-sls-lime/20 hover:text-foreground"
-            >
-              <Bell className="size-[18px]" />
-            </button>
+            <NotificationBell />
             <ProfileMenu onSignOut={handleLogout} />
           </div>
         </header>

@@ -58,6 +58,9 @@ export const PERMISSIONS = {
   "file:upload": ALL_STAFF,
   // Uploader or Partner only; checked in files.service.
   "file:delete": ALL_STAFF,
+  // Notifications (Module 1.6) — everyone signed in reads and manages their own; the service always
+  // filters by the signed-in user and never trusts a user id from the browser.
+  "notification:read": [...ALL_STAFF, ...CLIENT_USERS],
 } as const satisfies Record<string, readonly Role[] | "PUBLIC">;
 
 export type Action = keyof typeof PERMISSIONS;

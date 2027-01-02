@@ -24,7 +24,9 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "multer": "^2.5.0",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
+    "pg-boss": "^12.44.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "zod": "^4.6.7"
@@ -34,9 +36,13 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "prisma": "7.10.1",
     "tsx": "^4.23.16",
     "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

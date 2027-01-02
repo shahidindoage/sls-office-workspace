@@ -9,6 +9,7 @@ import { LoginPage } from "@/modules/auth/pages/LoginPage";
 import { ResetPasswordPage } from "@/modules/auth/pages/ResetPasswordPage";
 import { SessionExpiredPage } from "@/modules/auth/pages/SessionExpiredPage";
 import { NotFoundPage } from "@/modules/not-found/pages/NotFoundPage";
+import { NotificationsPage } from "@/modules/notifications/pages/NotificationsPage";
 import { StaffDirectoryPage } from "@/modules/staff/pages/StaffDirectoryPage";
 import { StaffFormPage } from "@/modules/staff/pages/StaffFormPage";
 import { TeamsPage } from "@/modules/teams/pages/TeamsPage";
@@ -62,6 +63,15 @@ export const appRoutes: AppRoute[] = [
     element: (
       <RequireAuth>
         <ForbiddenPage />
+      </RequireAuth>
+    ),
+  },
+  // Module 1.6 — Notifications: everyone signed in sees their own.
+  {
+    path: "/notifications",
+    element: (
+      <RequireAuth>
+        <NotificationsPage />
       </RequireAuth>
     ),
   },

@@ -32,6 +32,12 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+
+  // --- Background jobs (Module 1.6, pg-boss) ---
+  // Unset: on outside production, off in production. A running queue keeps Neon awake.
+  JOBS_ENABLED: booleanString.optional(),
+  JOBS_POLL_SECONDS: z.coerce.number().int().min(2).max(300).default(30),
+  JOBS_SCAN_MINUTES: z.coerce.number().int().min(1).max(59).default(5),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -55,3 +61,5 @@ export const env: Env = loadEnv();
 
 export const isProduction = env.NODE_ENV === "production";
 export const isDevelopment = env.NODE_ENV === "development";
+
+export const jobsEnabled = env.JOBS_ENABLED ?? env.NODE_ENV !== "production";

@@ -3,7 +3,7 @@ import argon2 from "argon2";
 import { env } from "../src/config/env.js";
 import { prisma } from "../src/lib/db.js";
 import { formatNumber, nextNumber, nextFormattedNumber } from "../src/lib/counters.js";
-import { istDateKey, parseDateKey } from "../src/lib/time.js";
+import { dateKey, istDateKey, parseDateKey } from "../src/lib/time.js";
 
 const defaultSettings: Record<string, unknown> = {
   "office.working_hours": { start: "09:30", end: "18:30", timezone: env.APP_TIMEZONE },
@@ -398,6 +398,47 @@ async function seedTasks(staffIdByLogin: Map<string, string>): Promise<number> {
   return created;
 }
 
+// --- Module 1.6: a few sample notifications, so the bell is not empty on a first sign-in --------
+
+async function seedNotifications(userIdByLogin: Map<string, string>): Promise<number> {
+  const taskSelect = { id: true, taskNo: true, title: true, targetDate: true } as const;
+  const first = await prisma.task.findFirst({ where: { taskNo: { startsWith: "TSK-" } }, orderBy: { taskNo: "asc" }, select: taskSelect });
+  if (!first) return 0;
+  const second = await prisma.task.findFirst({ where: { taskNo: { startsWith: "TSK-" }, id: { not: first.id } }, orderBy: { taskNo: "asc" }, select: taskSelect });
+
+  const label = (task: { taskNo: string; title: string }) => `${task.taskNo} ${task.title}`;
+  const samples = [
+    { key: "SEED:ASSIGNED", login: "member", type: "ASSIGNED" as const, task: first, title: `New task: ${label(first)}`, body: `${label(first)} has been assigned to you. (Sample notification.)` },
+    {
+      key: "SEED:DUE_SOON",
+      login: "member",
+      type: "DUE_SOON" as const,
+      task: first,
+      title: `Due soon: ${label(first)}`,
+      body: first.targetDate ? `This task is due on ${dateKey(first.targetDate)}. (Sample notification.)` : "This task is due soon.",
+    },
+    ...(second
+      ? [
+          { key: "SEED:REVIEW", login: "manager", type: "REVIEW_REQUESTED" as const, task: second, title: `Review requested: ${label(second)}`, body: `${label(second)} is waiting for your review. (Sample notification.)` },
+          { key: "SEED:APPROVAL", login: "partner", type: "APPROVAL_REQUESTED" as const, task: second, title: `Approval requested: ${label(second)}`, body: `${label(second)} needs Partner approval. (Sample notification.)` },
+        ]
+      : []),
+  ];
+
+  let created = 0;
+  for (const sample of samples) {
+    const userId = userIdByLogin.get(sample.login);
+    if (!userId) continue;
+    const exists = await prisma.notification.findUnique({ where: { dedupeKey: sample.key }, select: { id: true } });
+    if (exists) continue;
+    await prisma.notification.create({
+      data: { userId, type: sample.type, title: sample.title, body: sample.body, linkUrl: `/tasks/${sample.task.id}`, entityType: "task", entityId: sample.task.id, dedupeKey: sample.key },
+    });
+    created++;
+  }
+  return created;
+}
+
 async function main(): Promise<void> {
   for (const [key, value] of Object.entries(defaultSettings)) {
     await prisma.appSetting.upsert({
@@ -425,6 +466,7 @@ async function main(): Promise<void> {
 
   // Staff with a linked login each
   const staffIdByLogin = new Map<string, string>();
+  const userIdByLogin = new Map<string, string>();
   for (const member of seedStaff) {
     const email = `${member.loginId}@sls.local`;
 
@@ -463,6 +505,7 @@ async function main(): Promise<void> {
       select: { id: true, status: true },
     });
     staffIdByLogin.set(member.loginId, staff.id);
+    userIdByLogin.set(member.loginId, user.id);
 
     // Keep the login in step with the staff record (same rule as the staff service).
     await prisma.user.update({
@@ -498,6 +541,7 @@ async function main(): Promise<void> {
   // Sample clients (Module 1.3)
   const clientsCreated = await seedClients(staffIdByLogin);
   const tasksCreated = await seedTasks(staffIdByLogin);
+  const notificationsCreated = await seedNotifications(userIdByLogin);
 
   // Client logins
   for (const user of seedClientUsers) {
@@ -511,6 +555,7 @@ async function main(): Promise<void> {
   console.log("");
   console.log(`Seeded ${seedTeams.length} teams, ${seedStaff.length} staff, ${seedServices.length} services.`);
   console.log(tasksCreated > 0 ? `Seeded ${tasksCreated} sample tasks across workflow stages.` : "Tasks already present — left them as they are.");
+  console.log(notificationsCreated > 0 ? `Seeded ${notificationsCreated} sample notifications.` : "Sample notifications already present.");
   console.log(
     clientsCreated > 0
       ? `Seeded ${clientsCreated} sample clients (${sampleClients.length} in total are defined).`
