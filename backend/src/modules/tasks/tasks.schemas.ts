@@ -59,7 +59,8 @@ export const deliverySchema = z.object({
   type: z.enum(deliveryTypes),
   referenceNo: z.string().trim().max(100).optional(),
   fileId: uuid.optional(),
-});
+  // An evidence row with neither a reference nor a file would satisfy the "evidence before closure" rule for free.
+}).refine((value) => Boolean(value.referenceNo || value.fileId), { message: "A reference number or a file is required" });
 export const dateChangeSchema = z.object({ newDate: dateKey.optional(), reason: z.string().trim().min(1).max(1000) });
 export const transferSchema = z.object({ toStaffId: uuid, reason: z.string().trim().min(1).max(1000) });
 export const transferDecisionSchema = z.object({ approve: z.boolean() });

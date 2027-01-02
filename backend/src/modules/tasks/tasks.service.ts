@@ -7,6 +7,7 @@ import { pageArgs, pageMeta } from "../../lib/pagination.js";
 import { istDateKey, parseDateKey } from "../../lib/time.js";
 import { badRequest, conflict, forbidden, notFound } from "../../middleware/error.js";
 import { clientsInScope } from "../clients/clients.service.js";
+import { requireFileVisible } from "../files/files.service.js";
 import type { CreateTaskInput, TaskListQuery, TransitionInput, UpdateTaskInput } from "./tasks.schemas.js";
 
 export type Actor = { id: string; role: Role; staffId?: string; ip?: string | null };
@@ -18,7 +19,8 @@ export const LEGAL_TRANSITIONS: Record<TaskStage, readonly TaskStage[]> = {
   TODO: ["IN_PROGRESS"],
   IN_PROGRESS: ["WAITING_FOR_CLIENT", "IN_REVIEW"],
   WAITING_FOR_CLIENT: ["IN_PROGRESS", "IN_REVIEW"],
-  IN_REVIEW: ["TODO", "IN_PROGRESS", "WAITING_FOR_CLIENT", "PARTNER_APPROVAL"],
+  // READY_FOR_DELIVERY is legal only when the task does not need Partner approval (enforced in transitionTask).
+  IN_REVIEW: ["TODO", "IN_PROGRESS", "WAITING_FOR_CLIENT", "PARTNER_APPROVAL", "READY_FOR_DELIVERY"],
   PARTNER_APPROVAL: ["READY_FOR_DELIVERY", "IN_REVIEW"],
   READY_FOR_DELIVERY: ["CLOSED", "IN_REVIEW"],
   CLOSED: ["TODO"],
@@ -55,6 +57,10 @@ export interface TaskDto {
   history: { fromStage: TaskStage | null; toStage: TaskStage; reason: string | null; at: string }[];
   requirements: { id: string; description: string; provider: string; status: string; followUpDate: string | null }[];
   comments: { id: string; body: string; author: { id: string; name: string }; createdAt: string }[];
+  submissions: { id: string; note: string | null; status: string; createdAt: string }[];
+  transfers: { id: string; fromStaffId: string; toStaffId: string; reason: string; status: string; createdAt: string }[];
+  deliveries: { id: string; type: string; referenceNo: string | null; fileId: string | null; file: { id: string; title: string; category: string } | null; deliveredAt: string }[];
+  dateChanges: { id: string; oldDate: string | null; newDate: string | null; reason: string; at: string }[];
 }
 
 function nameOf(user: { id: string; loginId?: string; staff?: { fullName: string } | null }) {
@@ -91,12 +97,22 @@ function toTask(row: TaskRow): TaskDto {
       followUpDate: item.followUpDate ? istDateKey(item.followUpDate) : null,
     })),
     comments: row.comments.map((item) => ({ id: item.id, body: item.body, author: nameOf(item.author), createdAt: item.createdAt.toISOString() })),
+    submissions: row.submissions.map((item) => ({ id: item.id, note: item.note, status: item.status, createdAt: item.createdAt.toISOString() })),
+    transfers: row.transfers.map((item) => ({ id: item.id, fromStaffId: item.fromStaffId, toStaffId: item.toStaffId, reason: item.reason, status: item.status, createdAt: item.createdAt.toISOString() })),
+    deliveries: row.deliveries.map((item) => ({ id: item.id, type: item.type, referenceNo: item.referenceNo, fileId: item.fileId, file: item.file, deliveredAt: item.deliveredAt.toISOString() })),
+    dateChanges: row.dateChanges.map((item) => ({ id: item.id, oldDate: item.oldDate ? istDateKey(item.oldDate) : null, newDate: item.newDate ? istDateKey(item.newDate) : null, reason: item.reason, at: item.at.toISOString() })),
   };
 }
 
-async function requireActiveAssignee(tx: Prisma.TransactionClient, id: string, actor: Actor) {
+/** An active staff member with an active login. No actor rule: also used for transfer recipients. */
+async function requireActiveStaff(tx: Prisma.TransactionClient, id: string) {
   const staff = await tx.staff.findFirst({ where: { id, status: "ACTIVE", user: { isActive: true } }, select: staffSelect });
   if (!staff) throw notFound("Staff member not found or inactive");
+  return staff;
+}
+
+async function requireActiveAssignee(tx: Prisma.TransactionClient, id: string, actor: Actor) {
+  const staff = await requireActiveStaff(tx, id);
   if (actor.role === "TEAM_MEMBER" && staff.id !== actor.staffId) throw forbidden("Team members can only assign tasks to themselves");
   if (actor.role === "MANAGER_TL") {
     const actorTeam = await tx.staff.findUnique({
@@ -110,14 +126,48 @@ async function requireActiveAssignee(tx: Prisma.TransactionClient, id: string, a
   return staff;
 }
 
+const REVIEWER_ROLES: Role[] = ["PARTNER", "MANAGER_TL"];
+
+/**
+ * Reviewer and partner are authority fields, never trusted from the browser: only a Team Lead or
+ * Partner may choose them, the reviewer must be an active TL or Partner other than the assignee,
+ * and the partner an active Partner. Returns the fields to write (undefined = leave as is).
+ */
+async function applyReviewFields(
+  tx: Prisma.TransactionClient,
+  input: { reviewerId?: string | null; partnerId?: string | null },
+  actor: Actor,
+  assigneeId: string,
+): Promise<{ reviewerId?: string | null; partnerId?: string | null }> {
+  if ((input.reviewerId !== undefined || input.partnerId !== undefined) && !REVIEWER_ROLES.includes(actor.role)) {
+    throw forbidden("Only a Team Lead or Partner can choose the reviewer or partner");
+  }
+  if (input.reviewerId) {
+    const reviewer = await tx.staff.findFirst({ where: { id: input.reviewerId, status: "ACTIVE", role: { in: REVIEWER_ROLES } }, select: { id: true } });
+    if (!reviewer) throw badRequest("Reviewer must be an active Manager (TL) or Partner");
+    if (reviewer.id === assigneeId) throw badRequest("The reviewer must be different from the assignee");
+  }
+  if (input.partnerId) {
+    const partner = await tx.staff.findFirst({ where: { id: input.partnerId, status: "ACTIVE", role: "PARTNER" }, select: { id: true } });
+    if (!partner) throw badRequest("Partner must be an active Partner");
+  }
+  return { reviewerId: input.reviewerId, partnerId: input.partnerId };
+}
+
+/**
+ * Scope (Build Plan 1.5): Partner and HR & Admin see everything, a Team Member only tasks assigned
+ * to them, a Team Lead the tasks they review, their team's tasks and tasks where they are the partner.
+ * Unknown and out-of-scope ids both give 404.
+ */
 async function requireTask(tx: Prisma.TransactionClient | typeof prisma, id: string, actor: Actor, forWrite = false): Promise<TaskRow> {
   const row = await tx.task.findFirst({ where: { id, deletedAt: null }, include: taskInclude });
   if (!row) throw notFound("Task not found");
+  // HR & Admin has visibility only (Spec 2.3); the task:create permission already excludes the role.
+  if (forWrite && actor.role === "HR_ADMIN") throw forbidden("HR & Admin has view-only access to tasks");
   if (forWrite && row.client?.status === ClientStatus.ARCHIVED) throw conflict("Archived client tasks are read-only");
   if (actor.role === "PARTNER" || actor.role === "HR_ADMIN") return row;
   if (actor.role === "TEAM_MEMBER" && row.assigneeId === actor.staffId) return row;
   if (actor.role === "MANAGER_TL" && (row.reviewerId === actor.staffId || row.assignee.tlStaffId === actor.staffId || row.partnerId === actor.staffId)) return row;
-  if (row.clientId && (await clientsInScope([row.clientId], actor)).has(row.clientId)) return row;
   throw notFound("Task not found");
 }
 
@@ -135,6 +185,7 @@ export async function createTask(input: CreateTaskInput, actor: Actor): Promise<
     const assigneeId = input.assigneeId ?? actor.staffId;
     if (!assigneeId) throw badRequest("An assignee is required");
     const assignee = await requireActiveAssignee(tx, assigneeId, actor);
+    const review = await applyReviewFields(tx, input, actor, assignee.id);
     if (input.parentTaskId) {
       const parent = await requireTask(tx, input.parentTaskId, actor);
       if ((parent.clientId ?? null) !== (input.clientId ?? null)) throw badRequest("Subtask must use the same client as its parent");
@@ -149,8 +200,8 @@ export async function createTask(input: CreateTaskInput, actor: Actor): Promise<
         clientId: input.clientId,
         createdBy: actor.id,
         assigneeId: assignee.id,
-        reviewerId: input.reviewerId ?? assignee.tlStaffId,
-        partnerId: input.partnerId,
+        reviewerId: review.reviewerId ?? assignee.tlStaffId,
+        partnerId: review.partnerId,
         priority: input.priority,
         source: input.source,
         targetDate: input.targetDate ? parseDateKey(input.targetDate) : null,
@@ -179,15 +230,17 @@ export async function listTasks(query: TaskListQuery, actor: Actor) {
               { partnerId: actor.staffId },
             ],
           };
-  const where: Prisma.TaskWhereInput = { deletedAt: null, ...scope };
+  // Scope and every filter are AND-ed. (A search once replaced the Team Lead scope, which is an OR filter.)
+  const conditions: Prisma.TaskWhereInput[] = [scope];
+  const where: Prisma.TaskWhereInput = { deletedAt: null, AND: conditions };
   if (query.clientId) { if (!(await clientsInScope([query.clientId], actor)).has(query.clientId)) throw notFound("Client not found"); where.clientId = query.clientId; }
   if (query.assigneeId) where.assigneeId = query.assigneeId;
   if (query.reviewerId) where.reviewerId = query.reviewerId;
   if (query.partnerId) where.partnerId = query.partnerId;
   if (query.stage) where.stage = query.stage;
   if (query.priority) where.priority = query.priority;
-  if (query.search) where.OR = [{ title: { contains: query.search, mode: "insensitive" } }, { taskNo: { contains: query.search, mode: "insensitive" } }];
-  if (query.overdue) { where.targetDate = { lt: parseDateKey(istDateKey()) }; where.stage = { not: "CLOSED" }; }
+  if (query.search) conditions.push({ OR: [{ title: { contains: query.search, mode: "insensitive" } }, { taskNo: { contains: query.search, mode: "insensitive" } }] });
+  if (query.overdue) { where.targetDate = { lt: parseDateKey(istDateKey()) }; conditions.push({ stage: { not: "CLOSED" } }); }
   const [rows, total] = await Promise.all([
     prisma.task.findMany({
       where,
@@ -208,7 +261,8 @@ export async function updateTask(id: string, input: UpdateTaskInput, actor: Acto
   return prisma.$transaction(async (tx) => {
     const old = await requireTask(tx, id, actor, true);
     if (old.stage === "CLOSED") throw conflict("Reopen the task before editing it");
-    if (input.assigneeId) await requireActiveAssignee(tx, input.assigneeId, actor);
+    const assignee = input.assigneeId ? await requireActiveAssignee(tx, input.assigneeId, actor) : old.assignee;
+    const review = await applyReviewFields(tx, input, actor, assignee.id);
     const row = await tx.task.update({
       where: { id },
       data: {
@@ -216,8 +270,7 @@ export async function updateTask(id: string, input: UpdateTaskInput, actor: Acto
         description: input.description,
         priority: input.priority,
         assigneeId: input.assigneeId,
-        reviewerId: input.reviewerId,
-        partnerId: input.partnerId,
+        ...review,
       },
       include: taskInclude,
     });
@@ -232,6 +285,7 @@ export async function transitionTask(id: string, input: TransitionInput, actor: 
     if (!LEGAL_TRANSITIONS[old.stage].includes(input.to)) throw conflict(`Cannot move a task from ${old.stage} to ${input.to}`);
     if (old.stage === "PARTNER_APPROVAL" && actor.role !== "PARTNER") throw forbidden("Only a Partner can approve this task");
     if (old.stage === "IN_REVIEW" && old.reviewerId !== actor.staffId && actor.role !== "PARTNER") throw forbidden("Only the reviewer or Partner can decide the review");
+    if (old.stage === "IN_REVIEW" && input.to === "READY_FOR_DELIVERY" && old.needsPartnerApproval) throw conflict("This task needs Partner approval before delivery");
     if (
       ["INTAKE", "AWAITING_ACCEPTANCE"].includes(old.stage) &&
       !["PARTNER", "MANAGER_TL"].includes(actor.role)
@@ -314,6 +368,8 @@ export async function addDelivery(
 ) {
   const task = await requireTask(prisma, id, actor, true);
   if (task.stage === "CLOSED") throw conflict("Closed tasks cannot be changed");
+  // Evidence must be a file the actor may see, checked with the same rule as a download.
+  if (input.fileId) await requireFileVisible(input.fileId, actor);
   return prisma.$transaction(async (tx) => {
     const row = await tx.fileDelivery.create({
       data: { taskId: id, type: input.type, referenceNo: input.referenceNo ?? null, fileId: input.fileId ?? null },
@@ -378,7 +434,8 @@ export async function createTransfer(id: string, toStaffId: string, reason: stri
       throw forbidden("Only the assignee, Team Lead or Partner can request a transfer");
     }
     if (toStaffId === task.assigneeId) throw badRequest("The transfer recipient must be different");
-    await requireActiveAssignee(tx, toStaffId, actor);
+    // No assignee rule here: the requesting Team Member must be able to name another recipient.
+    await requireActiveStaff(tx, toStaffId);
     const transfer = await tx.taskTransfer.create({ data: { taskId: id, fromStaffId: task.assigneeId, toStaffId, reason } });
     await writeAudit(tx, auditInput(actor, "task.transfer.request", id, undefined, { transferId: transfer.id, toStaffId }));
     return transfer;
@@ -400,10 +457,18 @@ export async function decideTransfer(id: string, transferId: string, approve: bo
 
 export async function acknowledgeTransfer(id: string, transferId: string, actor: Actor): Promise<TaskDto> {
   return prisma.$transaction(async (tx) => {
-    const task = await requireTask(tx, id, actor, true);
     const transfer = await tx.taskTransfer.findFirst({ where: { id: transferId, taskId: id, status: "APPROVED" } });
     if (!transfer) throw notFound("Approved transfer not found");
-    if (transfer.toStaffId !== actor.staffId) throw forbidden("Only the transfer recipient can acknowledge it");
+    if (transfer.toStaffId !== actor.staffId) {
+      // Anyone else must at least be able to see the task (404), and only the recipient acknowledges (403).
+      await requireTask(tx, id, actor);
+      throw forbidden("Only the transfer recipient can acknowledge it");
+    }
+    // The recipient is not the assignee yet and may be outside the task's scope, so the task is loaded directly.
+    if (actor.role === "HR_ADMIN") throw forbidden("HR & Admin has view-only access to tasks");
+    const task = await tx.task.findFirst({ where: { id, deletedAt: null }, include: taskInclude });
+    if (!task) throw notFound("Task not found");
+    if (task.client?.status === ClientStatus.ARCHIVED) throw conflict("Archived client tasks are read-only");
     const recipient = await tx.staff.findUnique({
       where: { id: transfer.toStaffId },
       select: { tlStaffId: true },

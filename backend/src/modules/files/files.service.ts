@@ -192,6 +192,11 @@ async function requireFile(id: string, actor: Actor, forWrite = false): Promise<
   return row;
 }
 
+/** For other modules that link a file as evidence: 404 unless the actor can see a record it is attached to. */
+export async function requireFileVisible(id: string, actor: Actor): Promise<void> {
+  await requireFile(id, actor);
+}
+
 // --- Shapes returned to the browser ----------------------------------------------------------
 
 type Person = { id: string; loginId: string; staff: { fullName: string } | null };

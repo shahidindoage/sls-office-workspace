@@ -30,7 +30,8 @@ export const LEGAL_TRANSITIONS: Record<TaskStage, readonly TaskStage[]> = {
   TODO: ["IN_PROGRESS"],
   IN_PROGRESS: ["WAITING_FOR_CLIENT", "IN_REVIEW"],
   WAITING_FOR_CLIENT: ["IN_PROGRESS", "IN_REVIEW"],
-  IN_REVIEW: ["TODO", "IN_PROGRESS", "WAITING_FOR_CLIENT", "PARTNER_APPROVAL"],
+  // Ready for delivery is only allowed when needsPartnerApproval is false (the server returns 409 otherwise).
+  IN_REVIEW: ["TODO", "IN_PROGRESS", "WAITING_FOR_CLIENT", "PARTNER_APPROVAL", "READY_FOR_DELIVERY"],
   PARTNER_APPROVAL: ["READY_FOR_DELIVERY", "IN_REVIEW"],
   READY_FOR_DELIVERY: ["CLOSED", "IN_REVIEW"],
   CLOSED: ["TODO"],

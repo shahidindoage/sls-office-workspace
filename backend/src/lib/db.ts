@@ -10,7 +10,9 @@ const adapter = new PrismaPg({
   connectionTimeoutMillis: 10_000,
 });
 
-export const prisma = new PrismaClient({ adapter });
+// Neon is remote: a typical write transaction takes 3–4 s from a laptop, so Prisma's 5 s
+// default interactive-transaction timeout turned slow-but-healthy requests into 500s.
+export const prisma = new PrismaClient({ adapter, transactionOptions: { maxWait: 10_000, timeout: 30_000 } });
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

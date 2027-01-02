@@ -43,7 +43,8 @@ export const PERMISSIONS = {
   // Planned actions (used by later modules — declared now so callers compile against one map)
   "audit:read": PARTNER_AND_HR,
   "audit:read-finance": PARTNER_ONLY,
-  "task:create": ALL_STAFF,
+  // HR & Admin has visibility only on tasks (Spec 2.3), so it is left out of task:create.
+  "task:create": ["PARTNER", "MANAGER_TL", "TEAM_MEMBER"],
   "task:read": ALL_STAFF,
   "task:approve": PARTNER_ONLY,
   "task:review": ["MANAGER_TL", "PARTNER", "TEAM_MEMBER"],
