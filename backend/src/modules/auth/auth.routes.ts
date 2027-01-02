@@ -58,8 +58,8 @@ authRouter.post("/auth/login", loginLimiter, async (req: Request, res: Response)
 });
 
 authRouter.post("/auth/logout", requireAuth, async (_req: Request, res: Response) => {
-  const { sessionId } = getAuth(res);
-  await authService.logout(sessionId);
+  const { sessionId, user } = getAuth(res);
+  await authService.logout(sessionId, { id: user.id, role: user.role });
   clearSessionCookie(res);
   res.status(200).json({ data: { ok: true } });
 });

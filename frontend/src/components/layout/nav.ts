@@ -7,6 +7,7 @@ import {
   ListTodo,
   Network,
   Repeat,
+  ScrollText,
   Settings,
   LayoutDashboard,
   type LucideIcon,
@@ -64,8 +65,11 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Settings", to: "/settings", icon: Settings, roles: ["PARTNER", "HR_ADMIN"] },
     ],
   },
-  // Insights (Reports / Finance / Audit Log viewer, Modules 1.9 and Phase 4)
-  // appears here once those pages exist — audit rows are already being written.
+  // Insights: the Audit Log viewer (Module 1.9). Reports and Finance arrive in Phase 4.
+  {
+    title: "Insights",
+    items: [{ label: "Audit Log", to: "/audit", icon: ScrollText, roles: ["PARTNER", "HR_ADMIN"] }],
+  },
 ];
 
 export function navForRole(role: Role | null): NavSection[] {

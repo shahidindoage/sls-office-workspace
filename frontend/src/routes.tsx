@@ -26,6 +26,7 @@ import { RecurringPage } from "@/modules/recurring/pages/RecurringPage";
 import { RecurringDetailPage } from "@/modules/recurring/pages/RecurringDetailPage";
 import { RecurringTemplatesPage } from "@/modules/recurring/pages/RecurringTemplatesPage";
 import { MyDayPage } from "@/modules/myday/pages/MyDayPage";
+import { AuditLogPage } from "@/modules/audit/pages/AuditLogPage";
 
 export interface AppRoute {
   path: string;
@@ -146,6 +147,8 @@ export const appRoutes: AppRoute[] = [
   { path: "/recurring-templates", element: <RequireAuth><RecurringTemplatesPage /></RequireAuth> },
   // Module 1.8 — My Day: the signed-in person's plan; who may view or plan for others is checked by the service.
   { path: "/my-day", element: <RequireAuth><MyDayPage /></RequireAuth> },
+  // Module 1.9 — Audit Log: Partner and HR & Admin only (finance-scope entries are Partner-only in the service).
+  { path: "/audit", element: <RequireRole roles={HR_AND_PARTNER}><AuditLogPage /></RequireRole> },
   // Partner, Manager (TL) and HR & Admin add and change clients.
   {
     path: "/clients",

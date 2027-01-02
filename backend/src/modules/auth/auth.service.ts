@@ -224,10 +224,13 @@ export async function login(
   return { user: toAuthUser(currentUser), sessionToken, sessionExpiresAt };
 }
 
-export async function logout(sessionId: string): Promise<void> {
-  await prisma.session.updateMany({
-    where: { id: sessionId, revokedAt: null },
-    data: { revokedAt: new Date() },
+export async function logout(sessionId: string, actor: { id: string; role: Role }): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.session.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await writeAudit(tx, { actorUserId: actor.id, actorRole: actor.role, action: "auth.logout", entityType: "session", entityId: sessionId });
   });
 }
 
@@ -326,6 +329,8 @@ export async function forgotPassword(loginIdRaw: string): Promise<void> {
         createdBy: user.id,
       },
     });
+    // The token itself is never recorded, only that one was issued.
+    await writeAudit(tx, { actorUserId: user.id, actorRole: user.role, action: "auth.password_reset.request", entityType: "user", entityId: user.id });
   });
 
   const resetUrl = `${env.WEB_ORIGIN.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(rawToken)}`;
