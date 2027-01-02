@@ -12,6 +12,7 @@ import { apiErrorText } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { formatIst } from "@/lib/date";
 import { useToast } from "@/components/ui/toast";
+import { AddReminderButton } from "@/modules/reminders/components/ReminderDialog";
 import {
   createSubtask,
   addTaskComment,
@@ -145,10 +146,13 @@ export function TaskDetailPage() {
           <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.012em] sm:text-[31px]">{task.title}</h1>
           <p className="mt-[7px] text-[14.5px] text-muted-foreground">{task.client?.legalName ?? "Internal task"}</p>
         </div>
-        <span className="inline-flex items-center gap-[7px] rounded-full bg-black px-3.5 py-1.5 text-xs font-semibold text-sls-lime">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-sls-lime" />
-          {STAGE_LABELS[task.stage]}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-[7px] rounded-full bg-black px-3.5 py-1.5 text-xs font-semibold text-sls-lime">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-sls-lime" />
+            {STAGE_LABELS[task.stage]}
+          </span>
+          <AddReminderButton taskId={task.id} clientId={task.client?.id} />
+        </div>
       </div>
 
       <div className={cn(cardClass, "grid gap-4 sm:grid-cols-2")}>

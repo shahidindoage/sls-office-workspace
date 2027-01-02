@@ -71,6 +71,9 @@ export const PERMISSIONS = {
   // My Day (Module 1.8) — who may view whose plan, and who may plan for others, live in myday.service.
   "myday:read": ALL_STAFF,
   "myday:update": ["PARTNER", "MANAGER_TL", "TEAM_MEMBER"],
+  // Reminders (Module 2.1) — everyone keeps their own diary; who may set one for someone else is in reminders.service.
+  "reminder:read": ALL_STAFF,
+  "reminder:manage": ALL_STAFF,
 } as const satisfies Record<string, readonly Role[] | "PUBLIC">;
 
 export type Action = keyof typeof PERMISSIONS;

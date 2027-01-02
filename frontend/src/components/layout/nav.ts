@@ -1,4 +1,5 @@
 import {
+  BellRing,
   Building,
   CalendarCheck,
   CalendarDays,
@@ -36,8 +37,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Dashboard", to: "/", icon: LayoutDashboard, roles: STAFF },
       { label: "My Day", to: "/my-day", icon: CalendarDays, roles: STAFF },
       { label: "To-do Tasks", to: "/tasks", icon: ListTodo, roles: STAFF },
+      { label: "Reminders", to: "/reminders", icon: BellRing, roles: STAFF },
       { label: "Recurring Work", to: "/recurring", icon: Repeat, roles: STAFF },
-      // Reminders (2.1) appears here once that page exists.
     ],
   },
   {

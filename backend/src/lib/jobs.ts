@@ -2,9 +2,10 @@ import { PgBoss } from "pg-boss";
 import { env, jobsEnabled } from "../config/env.js";
 import { logger } from "./logger.js";
 
-/** Queue names. Later modules (reminders, DSC expiry, Jarvis) add their own here. */
+/** Queue names. Later modules (DSC expiry, Jarvis) add their own here. */
 export const QUEUE_TASK_SCAN = "tasks.scan";
 export const QUEUE_EMAIL = "notifications.email";
+export const QUEUE_REMINDERS = "reminders.fire";
 
 export type JobsStatus = "starting" | "running" | "disabled" | "error";
 
@@ -13,6 +14,8 @@ export interface JobHandlers {
   taskScan: () => Promise<unknown>;
   /** Sends notification emails. An empty list means every delivery still pending. */
   email: (deliveryIds: string[]) => Promise<unknown>;
+  /** Notifies reminders whose time has come (Module 2.1). Runs every minute. */
+  reminders: () => Promise<unknown>;
 }
 
 // pg-boss lives in its own `pgboss` schema (installed by start()) and always uses the direct
@@ -42,11 +45,15 @@ export async function startJobs(handlers: JobHandlers): Promise<void> {
     await instance.start();
 
     await instance.createQueue(QUEUE_TASK_SCAN);
+    await instance.createQueue(QUEUE_REMINDERS);
     await instance.createQueue(QUEUE_EMAIL, { retryLimit: 2, retryDelay: 60, retryBackoff: true });
 
     const polling = { pollingIntervalSeconds: env.JOBS_POLL_SECONDS };
     await instance.work(QUEUE_TASK_SCAN, polling, async () => {
       await handlers.taskScan();
+    });
+    await instance.work(QUEUE_REMINDERS, { pollingIntervalSeconds: 5 }, async () => {
+      await handlers.reminders();
     });
     await instance.work(QUEUE_EMAIL, { ...polling, batchSize: 20 }, async (jobs) => {
       // A job without ids is the sweep: everything still pending, which includes any specific ids in the batch.
@@ -58,6 +65,7 @@ export async function startJobs(handlers: JobHandlers): Promise<void> {
     // Storing the same schedule again on every boot changes nothing (pg-boss docs).
     await instance.schedule(QUEUE_TASK_SCAN, `*/${env.JOBS_SCAN_MINUTES} * * * *`, {}, { tz: env.APP_TIMEZONE });
     await instance.schedule(QUEUE_EMAIL, "*/10 * * * *", {}, { tz: env.APP_TIMEZONE });
+    await instance.schedule(QUEUE_REMINDERS, "* * * * *", {}, { tz: env.APP_TIMEZONE });
 
     boss = instance;
     status = "running";

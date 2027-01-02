@@ -19,6 +19,7 @@ import { tasksRouter } from "./modules/tasks/tasks.routes.js";
 import { recurringRouter } from "./modules/recurring/recurring.routes.js";
 import { myDayRouter } from "./modules/myday/myday.routes.js";
 import { auditRouter } from "./modules/audit/audit.routes.js";
+import { remindersRouter } from "./modules/reminders/reminders.routes.js";
 
 export const API_BASE = "/api/v1";
 
@@ -63,6 +64,7 @@ export function createApp(): Express {
   app.use(API_BASE, recurringRouter);
   app.use(API_BASE, myDayRouter);
   app.use(API_BASE, auditRouter);
+  app.use(API_BASE, remindersRouter);
 
   // 404 for unknown API routes
   app.use((_req: Request, res: Response) => {

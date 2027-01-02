@@ -90,6 +90,7 @@ model User {
   planBlocksPlanned   PlanBlock[]           @relation("PlanBlocksPlannedBy")
   planBlockHistory    PlanBlockHistory[]    @relation("PlanBlockHistoryBy")
   planProposalsBy     PlanProposal[]        @relation("PlanProposalsBy")
+  reminders           Reminder[]            @relation("ReminderOwner")
   notificationPrefs   NotificationPref[]
 
   @@index([role])
@@ -350,6 +351,7 @@ model Client {
   tasks            Task[]
   recurringRecords RecurringRecord[]
   recurringQueries RecurringQuery[]
+  reminders        Reminder[]           @relation("ClientReminders")
 
   @@index([status])
   @@index([pan])
@@ -645,6 +647,7 @@ model Task {
   transfers    TaskTransfer[]
   deliveries   FileDelivery[]
   dateChanges  TaskDateChange[]
+  reminders    Reminder[]         @relation("TaskReminders")
 
   @@index([clientId])
   @@index([assigneeId, stage])
@@ -1162,4 +1165,56 @@ model PlanProposal {
 
   @@index([proposedToStaffId, status])
   @@map("plan_proposals")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Module 2.1 — Reminders & Follow-ups (Build Plan): diary and follow-up dates, linked to tasks.
+// ---------------------------------------------------------------------------------------------
+
+enum ReminderKind {
+  CALL
+  EMAIL
+  MEETING
+  FOLLOW_UP
+  DIARY
+
+  @@map("reminder_kind")
+}
+
+enum ReminderStatus {
+  PENDING
+  ACKNOWLEDGED
+  DONE
+  DECLINED
+
+  @@map("reminder_status")
+}
+
+/// A date in someone's diary. A call, e-mail, meeting or follow-up is linked to a task; a reminder
+/// with no date yet (needsScheduling) sits in the "to schedule" queue. remindAt is stored in UTC
+/// and shown in IST. notifiedAt is set once the due reminder has produced its notification.
+model Reminder {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @map("owner_id") @db.Uuid
+  title           String
+  kind            ReminderKind
+  remindAt        DateTime?      @map("remind_at") @db.Timestamptz(6)
+  taskId          String?        @map("task_id") @db.Uuid
+  clientId        String?        @map("client_id") @db.Uuid
+  status          ReminderStatus @default(PENDING)
+  outcomeNote     String?        @map("outcome_note")
+  needsScheduling Boolean        @default(false) @map("needs_scheduling")
+  notifiedAt      DateTime?      @map("notified_at") @db.Timestamptz(6)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?        @map("created_by") @db.Uuid
+
+  owner  User    @relation("ReminderOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  task   Task?   @relation("TaskReminders", fields: [taskId], references: [id], onDelete: SetNull)
+  client Client? @relation("ClientReminders", fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, remindAt])
+  @@index([status, remindAt])
+  @@index([taskId])
+  @@map("reminders")
 }

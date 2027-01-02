@@ -1,6 +1,9 @@
+import { BellRing } from "lucide-react";
 import type { MouseEvent } from "react";
+import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import { clockOf, dayLabel, minutesOf, nowMinutesIst } from "@/lib/week";
+import type { DayReminder } from "@/modules/reminders/api";
 import type { PlanBlock } from "../api";
 
 const SLOT = 30; // minutes per row
@@ -22,6 +25,8 @@ interface Props {
   fullDay: boolean;
   /** On a phone one day at a time; null shows all seven. */
   visibleDay: number | null;
+  /** Reminders due in the week, drawn as small amber markers at their time. */
+  reminders: DayReminder[];
   onAddSlot: (date: string, startTime: string | null, endTime: string | null) => void;
   onOpenBlock: (block: PlanBlock) => void;
 }
@@ -29,7 +34,7 @@ interface Props {
 type Timed = PlanBlock & { startTime: string; endTime: string };
 
 /** Monday–Sunday grid in IST wall-clock time, 30-minute rows. Overlapping blocks sit side by side. */
-export function WeekGrid({ dates, blocks, workingHours, holidays, today, fullDay, visibleDay, onAddSlot, onOpenBlock }: Props) {
+export function WeekGrid({ dates, blocks, workingHours, holidays, today, fullDay, visibleDay, reminders, onAddSlot, onOpenBlock }: Props) {
   const timed = blocks.filter((block): block is Timed => Boolean(block.startTime && block.endTime));
 
   let start = fullDay ? 0 : Math.floor(minutesOf(workingHours.start) / 60) * 60;
@@ -37,6 +42,13 @@ export function WeekGrid({ dates, blocks, workingHours, holidays, today, fullDay
   for (const block of timed) {
     start = Math.min(start, Math.floor(minutesOf(block.startTime) / SLOT) * SLOT);
     end = Math.max(end, Math.ceil(minutesOf(block.endTime) / SLOT) * SLOT);
+  }
+  // A reminder outside office hours stretches the grid too, so its marker sits at its own time.
+  for (const reminder of reminders) {
+    if (!reminder.remindAtIst) continue;
+    const minutes = minutesOf(reminder.remindAtIst.slice(11));
+    start = Math.min(start, Math.floor(minutes / SLOT) * SLOT);
+    end = Math.max(end, Math.ceil(minutes / SLOT) * SLOT);
   }
   const slots = (end - start) / SLOT;
   const topOf = (clock: string) => ((minutesOf(clock) - start) / SLOT) * ROW;
@@ -109,6 +121,24 @@ export function WeekGrid({ dates, blocks, workingHours, holidays, today, fullDay
                   style={{ top: index * ROW }}
                 />
               ))}
+              {reminders
+                .filter((reminder) => reminder.remindAtIst !== null && reminder.remindAtIst.slice(0, 10) === date)
+                .map((reminder) => (
+                  <Link
+                    key={reminder.id}
+                    to={reminder.taskId ? `/tasks/${reminder.taskId}` : "/reminders"}
+                    title={`${reminder.remindAtIst} · ${reminder.title}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className={cn(
+                      "absolute z-30 flex max-w-[calc(100%-4px)] items-center gap-1 truncate rounded-full border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sls-lime",
+                      reminder.status === "ACKNOWLEDGED" && "opacity-70",
+                    )}
+                    style={{ top: Math.min(Math.max(2, topOf(reminder.remindAtIst?.slice(11) ?? "00:00") - 12), slots * ROW - 20), left: 2 }}
+                  >
+                    <BellRing className="size-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{reminder.remindAtIst?.slice(11)} {reminder.title}</span>
+                  </Link>
+                ))}
               {showNow ? (
                 <div className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-red-500" style={{ top: ((now - start) / SLOT) * ROW }} />
               ) : null}

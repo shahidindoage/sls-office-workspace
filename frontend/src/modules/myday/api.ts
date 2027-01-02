@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import type { DayReminder } from "@/modules/reminders/api";
 
 export type SourceType = "TASK" | "RECURRING" | "OTHER";
 export type PlanBlockStatus = "PROPOSED" | "ACCEPTED" | "DECLINED" | "DONE";
@@ -66,6 +67,8 @@ export interface MyDay {
   sessions: Session[];
   running: Session | null;
   workload: { plannedMinutes: number; loggedMinutes: number };
+  /** Reminders due in the week, shown as markers in the calendar (Module 2.1). */
+  reminders: DayReminder[];
 }
 
 export interface Attention {
@@ -74,6 +77,8 @@ export interface Attention {
   acknowledgements: { id: string; link: string; label: string; from: string; reason: string }[];
   blockers: DueItem[];
   proposals: number;
+  /** Open reminders whose time has passed. */
+  reminders: { id: string; title: string; kind: string; taskId: string | null; remindAtIst: string | null; link: string }[];
 }
 
 export interface Proposal {

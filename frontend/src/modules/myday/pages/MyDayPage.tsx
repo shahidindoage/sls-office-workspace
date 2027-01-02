@@ -141,6 +141,7 @@ export function MyDayPage() {
                 today={data.today}
                 fullDay={fullDay}
                 visibleDay={wide ? null : day}
+                reminders={data.reminders}
                 onAddSlot={openAdd}
                 onOpenBlock={(block) => setDialog({ mode: "edit", block })}
               />
@@ -150,6 +151,7 @@ export function MyDayPage() {
                 <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-black/30 bg-black/10" /> Other</span>
                 <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-dashed border-black/40 bg-white" /> Proposal, not accepted yet</span>
                 <span className="flex items-center gap-1.5"><span className="text-red-700">⚠</span> overlaps another block</span>
+                <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border border-amber-400 bg-amber-50" /> Reminder due</span>
                 <span className="ml-auto">Planned {durationLabel(data.workload.plannedMinutes)} · worked {durationLabel(data.workload.loggedMinutes)}</span>
               </div>
               <UntimedBlocks data={data} canEdit={data.canEdit} onAdd={() => openAdd(dayLabelToDate(dates, wide, day), null, null)} onOpen={(block) => setDialog({ mode: "edit", block })} />
@@ -310,6 +312,17 @@ function AttentionPanel() {
     { title: "Waiting for your review", items: data.reviews.map((item) => ({ link: item.link, element: <ItemLink item={item} /> })) },
     { title: "Transfers to acknowledge", items: data.acknowledgements.map((item) => ({ link: item.link, element: <ItemLink item={{ kind: "TASK", id: item.id, label: `${item.label} · from ${item.from}`, link: item.link, state: "", client: null, date: null, overdue: false }} /> })) },
     { title: "Blocked on the client", items: data.blockers.map((item) => ({ link: item.link, element: <ItemLink item={item} /> })) },
+    {
+      title: "Reminders due",
+      items: data.reminders.map((item) => ({
+        link: item.link,
+        element: (
+          <Link to={item.link} className="min-w-0 flex-1 truncate text-left text-sm hover:underline">
+            {item.remindAtIst} · {item.title}
+          </Link>
+        ),
+      })),
+    },
   ];
   const total = groups.reduce((sum, group) => sum + group.items.length, 0);
   return (

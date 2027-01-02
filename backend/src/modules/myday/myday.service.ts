@@ -3,7 +3,7 @@ import { type PlanBlockStatus, type PlanSourceType, type Role, type TimeSessionK
 import { writeAudit } from "../../lib/audit.js";
 import { prisma } from "../../lib/db.js";
 import { enqueueEmails } from "../../lib/jobs.js";
-import { dateKey, istDateKey, istDayStartUtc, parseDateKey } from "../../lib/time.js";
+import { dateKey, formatIst, istDateKey, istDayStartUtc, parseDateKey } from "../../lib/time.js";
 import { badRequest, conflict, forbidden, notFound } from "../../middleware/error.js";
 import { notify, type NotifyInput } from "../notifications/notifications.service.js";
 import type { CreateBlockInput, UpdateBlockInput } from "./myday.schemas.js";
@@ -423,13 +423,20 @@ export async function getMyDay(query: { week?: string; staffId?: string }, actor
   const today = istDateKey();
   const until = parseDateKey(dates[6]);
 
-  const [blocks, sessions, tasks, records, holidays, hoursSetting] = await Promise.all([
+  const [blocks, sessions, tasks, records, holidays, hoursSetting, reminders] = await Promise.all([
     blocksOf(staff.id, dates),
     sessionsOf(staff.id, { OR: [{ startedAt: { gte: start, lt: end } }, { endedAt: null }] }),
     prisma.task.findMany({ where: { assigneeId: staff.id, deletedAt: null, stage: { not: "CLOSED" }, targetDate: { lte: until } }, orderBy: { targetDate: "asc" }, take: 50, select: taskSelect }),
     prisma.recurringRecord.findMany({ where: { assigneeId: staff.id, status: { not: "COMPLETED" }, dueDate: { lte: until } }, orderBy: { dueDate: "asc" }, take: 50, select: recordSelect }),
     prisma.holiday.findMany({ where: { date: { in: dates.map(parseDateKey) }, deletedAt: null }, select: { date: true, name: true } }),
     prisma.appSetting.findUnique({ where: { key: "office.working_hours" }, select: { value: true } }),
+    // Reminders due in the week (Module 2.1), shown as markers in the calendar.
+    staff.userId
+      ? prisma.reminder.findMany({
+          where: { ownerId: staff.userId, status: { in: ["PENDING", "ACKNOWLEDGED"] }, remindAt: { gte: start, lt: end } },
+          orderBy: { remindAt: "asc" },
+        })
+      : Promise.resolve([] as Awaited<ReturnType<typeof prisma.reminder.findMany>>),
   ]);
   const hours = (hoursSetting?.value ?? DEFAULT_HOURS) as { start?: string; end?: string };
 
@@ -456,6 +463,10 @@ export async function getMyDay(query: { week?: string; staffId?: string }, actor
     sessions,
     running,
     workload: { plannedMinutes, loggedMinutes },
+    reminders: reminders.map((reminder) => ({
+      id: reminder.id, title: reminder.title, kind: reminder.kind, status: reminder.status,
+      remindAtIst: reminder.remindAt ? formatIst(reminder.remindAt).slice(0, 16) : null, taskId: reminder.taskId,
+    })),
   };
 }
 
@@ -465,7 +476,7 @@ export async function getMyDay(query: { week?: string; staffId?: string }, actor
 export async function getAttention(actor: Actor) {
   const staffId = actor.staffId ?? NO_STAFF;
   const today = istDayStartUtc(istDateKey());
-  const [overdue, taskReviews, recordReviews, transfers, blockers, proposals] = await Promise.all([
+  const [overdue, taskReviews, recordReviews, transfers, blockers, proposals, dueReminders] = await Promise.all([
     prisma.task.findMany({ where: { assigneeId: staffId, deletedAt: null, stage: { not: "CLOSED" }, targetDate: { lt: today } }, orderBy: { targetDate: "asc" }, take: 20, select: taskSelect }),
     prisma.task.findMany({ where: { reviewerId: staffId, deletedAt: null, stage: "IN_REVIEW" }, orderBy: { updatedAt: "asc" }, take: 20, select: taskSelect }),
     prisma.recurringRecord.findMany({ where: { reviewerId: staffId, status: "IN_REVIEW" }, orderBy: { updatedAt: "asc" }, take: 20, select: recordSelect }),
@@ -475,6 +486,11 @@ export async function getAttention(actor: Actor) {
     }),
     prisma.task.findMany({ where: { assigneeId: staffId, deletedAt: null, stage: "WAITING_FOR_CLIENT" }, orderBy: { updatedAt: "asc" }, take: 20, select: taskSelect }),
     prisma.planProposal.count({ where: { proposedToStaffId: staffId, status: "PENDING" } }),
+    prisma.reminder.findMany({
+      where: { ownerId: actor.id, status: { in: ["PENDING", "ACKNOWLEDGED"] }, remindAt: { lte: new Date() } },
+      orderBy: { remindAt: "asc" }, take: 10,
+      select: { id: true, title: true, kind: true, remindAt: true, taskId: true },
+    }),
   ]);
   return {
     overdue: overdue.map((task) => toDueItem("TASK", task, istDateKey())),
@@ -484,6 +500,11 @@ export async function getAttention(actor: Actor) {
     })),
     blockers: blockers.map((task) => toDueItem("TASK", task, istDateKey())),
     proposals,
+    reminders: dueReminders.map((reminder) => ({
+      id: reminder.id, title: reminder.title, kind: reminder.kind, taskId: reminder.taskId,
+      remindAtIst: reminder.remindAt ? formatIst(reminder.remindAt).slice(0, 16) : null,
+      link: reminder.taskId ? `/tasks/${reminder.taskId}` : "/reminders",
+    })),
   };
 }
 
