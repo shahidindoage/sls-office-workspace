@@ -25,6 +25,7 @@ import { TaskFormPage } from "@/modules/tasks/pages/TaskFormPage";
 import { RecurringPage } from "@/modules/recurring/pages/RecurringPage";
 import { RecurringDetailPage } from "@/modules/recurring/pages/RecurringDetailPage";
 import { RecurringTemplatesPage } from "@/modules/recurring/pages/RecurringTemplatesPage";
+import { MyDayPage } from "@/modules/myday/pages/MyDayPage";
 
 export interface AppRoute {
   path: string;
@@ -143,6 +144,8 @@ export const appRoutes: AppRoute[] = [
   { path: "/recurring", element: <RequireAuth><RecurringPage /></RequireAuth> },
   { path: "/recurring/:id", element: <RequireAuth><RecurringDetailPage /></RequireAuth> },
   { path: "/recurring-templates", element: <RequireAuth><RecurringTemplatesPage /></RequireAuth> },
+  // Module 1.8 — My Day: the signed-in person's plan; who may view or plan for others is checked by the service.
+  { path: "/my-day", element: <RequireAuth><MyDayPage /></RequireAuth> },
   // Partner, Manager (TL) and HR & Admin add and change clients.
   {
     path: "/clients",

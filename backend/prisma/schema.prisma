@@ -87,6 +87,9 @@ model User {
   checkpointsDone     RecurringCheckpoint[] @relation("CheckpointDoneBy")
   recurringEvidence   RecurringEvidence[]   @relation("EvidenceAddedBy")
   recurringQueries    RecurringQuery[]      @relation("QueryRaisedBy")
+  planBlocksPlanned   PlanBlock[]           @relation("PlanBlocksPlannedBy")
+  planBlockHistory    PlanBlockHistory[]    @relation("PlanBlockHistoryBy")
+  planProposalsBy     PlanProposal[]        @relation("PlanProposalsBy")
   notificationPrefs   NotificationPref[]
 
   @@index([role])
@@ -208,6 +211,9 @@ model Staff {
   transfersTo        TaskTransfer[]    @relation("TaskTransferTo")
   recurringAssigned  RecurringRecord[] @relation("RecurringAssignee")
   recurringReviewed  RecurringRecord[] @relation("RecurringReviewer")
+  planBlocks         PlanBlock[]       @relation("PlanBlocks")
+  proposalsTo        PlanProposal[]    @relation("PlanProposalsTo")
+  timeSessions       TimeSession[]     @relation("TimeSessions")
 
   @@index([teamId])
   @@index([tlStaffId])
@@ -1026,4 +1032,134 @@ model RecurringQuery {
   @@index([clientId, status])
   @@index([recordId])
   @@map("recurring_queries")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Module 1.8 — Dashboard / My Day (Build Plan): the week's plan, the timer, and what needs attention.
+// ---------------------------------------------------------------------------------------------
+
+enum PlanSourceType {
+  TASK
+  RECURRING
+  OTHER
+
+  @@map("plan_source_type")
+}
+
+enum PlanBlockStatus {
+  PROPOSED
+  ACCEPTED
+  DECLINED
+  DONE
+
+  @@map("plan_block_status")
+}
+
+enum PlanProposalType {
+  NEW
+  TIME_CHANGE
+
+  @@map("plan_proposal_type")
+}
+
+enum PlanProposalStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+
+  @@map("plan_proposal_status")
+}
+
+enum TimeSessionKind {
+  TIMER
+  MANUAL
+
+  @@map("time_session_kind")
+}
+
+/// A slot planned in someone's week. Times are IST wall-clock ("HH:MM"); both null means untimed.
+/// A block planned by someone else stays PROPOSED until the owner accepts it.
+model PlanBlock {
+  id          String          @id @default(uuid()) @db.Uuid
+  staffId     String          @map("staff_id") @db.Uuid
+  sourceType  PlanSourceType  @map("source_type")
+  sourceId    String?         @map("source_id") @db.Uuid
+  planDate    DateTime        @map("plan_date") @db.Date
+  startTime   String?         @map("start_time")
+  endTime     String?         @map("end_time")
+  status      PlanBlockStatus @default(ACCEPTED)
+  plannedById String          @map("planned_by_id") @db.Uuid
+  note        String?
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  staff     Staff              @relation("PlanBlocks", fields: [staffId], references: [id], onDelete: Cascade)
+  plannedBy User               @relation("PlanBlocksPlannedBy", fields: [plannedById], references: [id], onDelete: Restrict)
+  history   PlanBlockHistory[]
+  proposals PlanProposal[]
+  sessions  TimeSession[]
+
+  @@index([staffId, planDate])
+  @@map("plan_blocks")
+}
+
+model PlanBlockHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  blockId     String   @map("block_id") @db.Uuid
+  oldStart    String?  @map("old_start")
+  oldEnd      String?  @map("old_end")
+  newStart    String?  @map("new_start")
+  newEnd      String?  @map("new_end")
+  changedById String   @map("changed_by_id") @db.Uuid
+  reason      String?
+  at          DateTime @default(now()) @db.Timestamptz(6)
+
+  block     PlanBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  changedBy User      @relation("PlanBlockHistoryBy", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([blockId])
+  @@map("plan_block_history")
+}
+
+/// Work actually done on a task or recurring record. Planned time is never derived from it.
+model TimeSession {
+  id         String          @id @default(uuid()) @db.Uuid
+  staffId    String          @map("staff_id") @db.Uuid
+  sourceType PlanSourceType  @map("source_type")
+  sourceId   String?         @map("source_id") @db.Uuid
+  blockId    String?         @map("block_id") @db.Uuid
+  startedAt  DateTime        @map("started_at") @db.Timestamptz(6)
+  endedAt    DateTime?       @map("ended_at") @db.Timestamptz(6)
+  kind       TimeSessionKind
+  note       String?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  staff Staff      @relation("TimeSessions", fields: [staffId], references: [id], onDelete: Cascade)
+  block PlanBlock? @relation(fields: [blockId], references: [id], onDelete: SetNull)
+
+  @@index([staffId, startedAt])
+  @@index([staffId, endedAt])
+  @@map("time_sessions")
+}
+
+/// A plan made for someone else: a new block, or a new time for one of their blocks.
+/// It only takes effect once they accept it.
+model PlanProposal {
+  id                String             @id @default(uuid()) @db.Uuid
+  blockId           String             @map("block_id") @db.Uuid
+  proposedById      String             @map("proposed_by_id") @db.Uuid
+  proposedToStaffId String             @map("proposed_to_staff_id") @db.Uuid
+  type              PlanProposalType
+  /// New block: date, startTime, endTime, note. Time change: date, startTime, endTime, reason.
+  payload           Json
+  status            PlanProposalStatus @default(PENDING)
+  decidedAt         DateTime?          @map("decided_at") @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  block      PlanBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  proposedBy User      @relation("PlanProposalsBy", fields: [proposedById], references: [id], onDelete: Restrict)
+  proposedTo Staff     @relation("PlanProposalsTo", fields: [proposedToStaffId], references: [id], onDelete: Cascade)
+
+  @@index([proposedToStaffId, status])
+  @@map("plan_proposals")
 }

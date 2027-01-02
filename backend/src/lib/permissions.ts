@@ -68,6 +68,9 @@ export const PERMISSIONS = {
   "recurring:review": ["PARTNER", "MANAGER_TL"],
   // Checklists are masters, like services and teams.
   "template:manage": PARTNER_AND_HR,
+  // My Day (Module 1.8) — who may view whose plan, and who may plan for others, live in myday.service.
+  "myday:read": ALL_STAFF,
+  "myday:update": ["PARTNER", "MANAGER_TL", "TEAM_MEMBER"],
 } as const satisfies Record<string, readonly Role[] | "PUBLIC">;
 
 export type Action = keyof typeof PERMISSIONS;

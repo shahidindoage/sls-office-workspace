@@ -1,6 +1,7 @@
 import {
   Building,
   CalendarCheck,
+  CalendarDays,
   IdCard,
   ListChecks,
   ListTodo,
@@ -32,6 +33,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Work",
     items: [
       { label: "Dashboard", to: "/", icon: LayoutDashboard, roles: STAFF },
+      { label: "My Day", to: "/my-day", icon: CalendarDays, roles: STAFF },
       { label: "To-do Tasks", to: "/tasks", icon: ListTodo, roles: STAFF },
       { label: "Recurring Work", to: "/recurring", icon: Repeat, roles: STAFF },
       // Reminders (2.1) appears here once that page exists.

@@ -1,4 +1,4 @@
-import { ArrowRight, Building, CalendarCheck, IdCard, Network } from "lucide-react";
+import { ArrowRight, Building, CalendarCheck, CalendarDays, IdCard, Network } from "lucide-react";
 import { Link } from "react-router";
 import { useClientStats } from "@/modules/clients/api";
 import { useStaffStats } from "@/modules/staff/api";
@@ -33,6 +33,12 @@ function StatCard({
 }
 
 const QUICK_LINKS: { to: string; label: string; description: string; icon: LucideIcon }[] = [
+  {
+    to: "/my-day",
+    label: "My Day",
+    description: "Your week, timer and what needs attention",
+    icon: CalendarDays,
+  },
   {
     to: "/clients",
     label: "Clients",
