@@ -75,15 +75,18 @@ model User {
   passwordResetTokens PasswordResetToken[]
   staff               Staff?
   clientMaps          ClientUserMap[]
-  ownedFiles          File[]               @relation("FileOwner")
-  uploadedVersions    FileVersion[]        @relation("FileVersionUploader")
-  createdTasks        Task[]               @relation("TaskCreator")
-  taskComments        TaskComment[]        @relation("TaskCommentAuthor")
-  taskSubmissions     TaskSubmission[]     @relation("TaskSubmissionAuthor")
-  taskDateChanges     TaskDateChange[]     @relation("TaskDateChangeAuthor")
-  taskStageChanges    TaskStageHistory[]   @relation("TaskStageHistoryAuthor")
-  approvedTransfers   TaskTransfer[]       @relation("TaskTransferApprover")
+  ownedFiles          File[]                @relation("FileOwner")
+  uploadedVersions    FileVersion[]         @relation("FileVersionUploader")
+  createdTasks        Task[]                @relation("TaskCreator")
+  taskComments        TaskComment[]         @relation("TaskCommentAuthor")
+  taskSubmissions     TaskSubmission[]      @relation("TaskSubmissionAuthor")
+  taskDateChanges     TaskDateChange[]      @relation("TaskDateChangeAuthor")
+  taskStageChanges    TaskStageHistory[]    @relation("TaskStageHistoryAuthor")
+  approvedTransfers   TaskTransfer[]        @relation("TaskTransferApprover")
   notifications       Notification[]
+  checkpointsDone     RecurringCheckpoint[] @relation("CheckpointDoneBy")
+  recurringEvidence   RecurringEvidence[]   @relation("EvidenceAddedBy")
+  recurringQueries    RecurringQuery[]      @relation("QueryRaisedBy")
   notificationPrefs   NotificationPref[]
 
   @@index([role])
@@ -190,19 +193,21 @@ model Staff {
   updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdBy    String?     @map("created_by") @db.Uuid
 
-  user               User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  team               Team?          @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
-  tl                 Staff?         @relation("StaffReportsTo", fields: [tlStaffId], references: [id], onDelete: Restrict)
-  reports            Staff[]        @relation("StaffReportsTo")
-  leadsTeams         Team[]         @relation("TeamLead")
-  clientsAsPartner   Client[]       @relation("ClientPartner")
-  clientsAsTl        Client[]       @relation("ClientTl")
-  clientsAsDefaultTm Client[]       @relation("ClientDefaultTm")
-  assignedTasks      Task[]         @relation("TaskAssignee")
-  reviewedTasks      Task[]         @relation("TaskReviewer")
-  partnerTasks       Task[]         @relation("TaskPartner")
-  transfersFrom      TaskTransfer[] @relation("TaskTransferFrom")
-  transfersTo        TaskTransfer[] @relation("TaskTransferTo")
+  user               User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  team               Team?             @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
+  tl                 Staff?            @relation("StaffReportsTo", fields: [tlStaffId], references: [id], onDelete: Restrict)
+  reports            Staff[]           @relation("StaffReportsTo")
+  leadsTeams         Team[]            @relation("TeamLead")
+  clientsAsPartner   Client[]          @relation("ClientPartner")
+  clientsAsTl        Client[]          @relation("ClientTl")
+  clientsAsDefaultTm Client[]          @relation("ClientDefaultTm")
+  assignedTasks      Task[]            @relation("TaskAssignee")
+  reviewedTasks      Task[]            @relation("TaskReviewer")
+  partnerTasks       Task[]            @relation("TaskPartner")
+  transfersFrom      TaskTransfer[]    @relation("TaskTransferFrom")
+  transfersTo        TaskTransfer[]    @relation("TaskTransferTo")
+  recurringAssigned  RecurringRecord[] @relation("RecurringAssignee")
+  recurringReviewed  RecurringRecord[] @relation("RecurringReviewer")
 
   @@index([teamId])
   @@index([tlStaffId])
@@ -327,16 +332,18 @@ model Client {
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdBy        String?          @map("created_by") @db.Uuid
 
-  partner       Staff?               @relation("ClientPartner", fields: [partnerStaffId], references: [id], onDelete: Restrict)
-  tl            Staff?               @relation("ClientTl", fields: [tlStaffId], references: [id], onDelete: Restrict)
-  defaultTm     Staff?               @relation("ClientDefaultTm", fields: [defaultTmStaffId], references: [id], onDelete: Restrict)
-  registrations ClientRegistration[]
-  contacts      ClientContact[]
-  people        ClientPerson[]
-  services      ClientService[]
-  userMaps      ClientUserMap[]
-  files         File[]
-  tasks         Task[]
+  partner          Staff?               @relation("ClientPartner", fields: [partnerStaffId], references: [id], onDelete: Restrict)
+  tl               Staff?               @relation("ClientTl", fields: [tlStaffId], references: [id], onDelete: Restrict)
+  defaultTm        Staff?               @relation("ClientDefaultTm", fields: [defaultTmStaffId], references: [id], onDelete: Restrict)
+  registrations    ClientRegistration[]
+  contacts         ClientContact[]
+  people           ClientPerson[]
+  services         ClientService[]
+  userMaps         ClientUserMap[]
+  files            File[]
+  tasks            Task[]
+  recurringRecords RecurringRecord[]
+  recurringQueries RecurringQuery[]
 
   @@index([status])
   @@index([pan])
@@ -360,7 +367,8 @@ model ClientRegistration {
   createdBy String?                @map("created_by") @db.Uuid
   deletedAt DateTime?              @map("deleted_at") @db.Timestamptz(6)
 
-  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client  Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  records RecurringRecord[]
 
   @@index([clientId])
   @@index([type, number])
@@ -469,12 +477,13 @@ model File {
   createdBy        String?      @map("created_by") @db.Uuid
   deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz(6)
 
-  client         Client?        @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  owner          User           @relation("FileOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
-  currentVersion FileVersion?   @relation("FileCurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
-  versions       FileVersion[]  @relation("FileVersions")
-  links          FileLink[]
-  taskDeliveries FileDelivery[] @relation("DeliveryEvidence")
+  client            Client?             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  owner             User                @relation("FileOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  currentVersion    FileVersion?        @relation("FileCurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
+  versions          FileVersion[]       @relation("FileVersions")
+  links             FileLink[]
+  taskDeliveries    FileDelivery[]      @relation("DeliveryEvidence")
+  recurringEvidence RecurringEvidence[] @relation("RecurringEvidenceFile")
 
   @@index([clientId])
   @@index([ownerUserId])
@@ -845,4 +854,176 @@ model NotificationPref {
 
   @@unique([userId, type, channel])
   @@map("notification_prefs")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Module 1.7 — Recurring Work (Build Plan): period-based compliance checklists.
+// ---------------------------------------------------------------------------------------------
+
+enum RecurringStatus {
+  PENDING
+  IN_PROGRESS
+  IN_REVIEW
+  EVIDENCE
+  COMPLETED
+
+  @@map("recurring_status")
+}
+
+enum CheckpointState {
+  PENDING
+  REVIEW
+  DONE
+  NA
+
+  @@map("checkpoint_state")
+}
+
+enum RecurringEvidenceType {
+  FILING_ACK
+  UDIN
+  DELIVERY
+
+  @@map("recurring_evidence_type")
+}
+
+enum RecurringQueryStatus {
+  OPEN
+  CLOSED
+
+  @@map("recurring_query_status")
+}
+
+/// A checklist for one service. A change is saved as a new version, so existing records keep the
+/// checkpoints they were generated with.
+model ServiceTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  serviceCode String   @map("service_code")
+  version     Int
+  name        String
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  checkpoints TemplateCheckpoint[]
+  records     RecurringRecord[]
+
+  @@unique([serviceCode, version])
+  @@index([serviceCode])
+  @@map("service_templates")
+}
+
+model TemplateCheckpoint {
+  id            String          @id @default(uuid()) @db.Uuid
+  templateId    String          @map("template_id") @db.Uuid
+  seq           Int
+  title         String
+  needsEvidence Boolean         @default(false) @map("needs_evidence")
+  template      ServiceTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, seq])
+  @@map("template_checkpoints")
+}
+
+/// One client + registration + service + period. `dueDate` is typed in by hand and therefore
+/// unverified until due dates come from the Compliance Calendar (Module 2.2).
+model RecurringRecord {
+  id              String          @id @default(uuid()) @db.Uuid
+  clientId        String          @map("client_id") @db.Uuid
+  registrationId  String?         @map("registration_id") @db.Uuid
+  serviceCode     String          @map("service_code")
+  periodKey       String          @map("period_key")
+  dueDate         DateTime?       @map("due_date") @db.Date
+  dueDateVerified Boolean         @default(false) @map("due_date_verified")
+  status          RecurringStatus @default(PENDING)
+  assigneeId      String?         @map("assignee_id") @db.Uuid
+  reviewerId      String?         @map("reviewer_id") @db.Uuid
+  templateId      String          @map("template_id") @db.Uuid
+  completedAt     DateTime?       @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?         @map("created_by") @db.Uuid
+
+  client       Client                @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  registration ClientRegistration?   @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  assignee     Staff?                @relation("RecurringAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reviewer     Staff?                @relation("RecurringReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  template     ServiceTemplate       @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  checkpoints  RecurringCheckpoint[]
+  evidence     RecurringEvidence[]
+  queries      RecurringQuery[]
+
+  @@unique([clientId, registrationId, serviceCode, periodKey])
+  @@index([serviceCode, periodKey])
+  @@index([assigneeId])
+  @@index([status])
+  @@map("recurring_records")
+}
+
+model RecurringCheckpoint {
+  id            String          @id @default(uuid()) @db.Uuid
+  recordId      String          @map("record_id") @db.Uuid
+  title         String
+  seq           Int
+  state         CheckpointState @default(PENDING)
+  naReason      String?         @map("na_reason")
+  doneById      String?         @map("done_by_id") @db.Uuid
+  doneAt        DateTime?       @map("done_at") @db.Timestamptz(6)
+  isCustom      Boolean         @default(false) @map("is_custom")
+  needsEvidence Boolean         @default(false) @map("needs_evidence")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  record RecurringRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  doneBy User?           @relation("CheckpointDoneBy", fields: [doneById], references: [id], onDelete: SetNull)
+
+  @@unique([recordId, seq])
+  @@index([recordId])
+  @@map("recurring_checkpoints")
+}
+
+/// Filing acknowledgement, UDIN or delivery note for a record. `fileId` points at a file the
+/// uploader could already see (checked when the evidence is added, as for task deliveries).
+model RecurringEvidence {
+  id          String                @id @default(uuid()) @db.Uuid
+  recordId    String                @map("record_id") @db.Uuid
+  type        RecurringEvidenceType
+  referenceNo String                @map("reference_no")
+  fileId      String?               @map("file_id") @db.Uuid
+  addedById   String                @map("added_by_id") @db.Uuid
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  record  RecurringRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  file    File?           @relation("RecurringEvidenceFile", fields: [fileId], references: [id], onDelete: Restrict)
+  addedBy User            @relation("EvidenceAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+
+  @@index([recordId])
+  @@map("recurring_evidence")
+}
+
+/// An open question about a client's work. It belongs to a period's record when there is one, and
+/// can be carried to the next period's record (`carriedFromQueryId` keeps the chain).
+model RecurringQuery {
+  id                 String               @id @default(uuid()) @db.Uuid
+  recordId           String?              @map("record_id") @db.Uuid
+  clientId           String               @map("client_id") @db.Uuid
+  description        String
+  raisedPeriod       String               @map("raised_period")
+  status             RecurringQueryStatus @default(OPEN)
+  resolution         String?
+  carriedFromQueryId String?              @map("carried_from_query_id") @db.Uuid
+  raisedById         String               @map("raised_by_id") @db.Uuid
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  record      RecurringRecord? @relation(fields: [recordId], references: [id], onDelete: SetNull)
+  client      Client           @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  carriedFrom RecurringQuery?  @relation("QueryCarriedFrom", fields: [carriedFromQueryId], references: [id], onDelete: SetNull)
+  carriedTo   RecurringQuery[] @relation("QueryCarriedFrom")
+  raisedBy    User             @relation("QueryRaisedBy", fields: [raisedById], references: [id], onDelete: Restrict)
+
+  @@index([clientId, status])
+  @@index([recordId])
+  @@map("recurring_queries")
 }

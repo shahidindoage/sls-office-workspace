@@ -16,6 +16,7 @@ import { clientsRouter } from "./modules/clients/clients.routes.js";
 import { filesRouter } from "./modules/files/files.routes.js";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { tasksRouter } from "./modules/tasks/tasks.routes.js";
+import { recurringRouter } from "./modules/recurring/recurring.routes.js";
 
 export const API_BASE = "/api/v1";
 
@@ -57,6 +58,7 @@ export function createApp(): Express {
   app.use(API_BASE, filesRouter);
   app.use(API_BASE, notificationsRouter);
   app.use(API_BASE, tasksRouter);
+  app.use(API_BASE, recurringRouter);
 
   // 404 for unknown API routes
   app.use((_req: Request, res: Response) => {

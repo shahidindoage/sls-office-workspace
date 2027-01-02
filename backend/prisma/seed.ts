@@ -148,6 +148,42 @@ const seedServices = [
   { code: "PAYROLL", name: "Payroll", frequency: "MONTHLY" },
 ] as const;
 
+// Module 1.7 — starter checklists (version 1). `true` = the checkpoint ends in a filing, so evidence is expected.
+const seedChecklists: { serviceCode: string; checkpoints: [title: string, needsEvidence: boolean][] }[] = [
+  { serviceCode: "GST", checkpoints: [["GSTR-1 preparation", false], ["GSTR-2B reconciliation", false], ["GSTR-3B payment and filing", true], ["Filing acknowledgement", true]] },
+  { serviceCode: "TDS", checkpoints: [["TDS / TCS computation", false], ["Challan payment", true], ["Quarterly return (24Q / 26Q)", true]] },
+  { serviceCode: "ROC", checkpoints: [["Form applicability check", false], ["Preparation of forms", false], ["Director review and signing", false], ["Filing on MCA", true]] },
+  { serviceCode: "ACCOUNTS", checkpoints: [["Bank reconciliation", false], ["Cash verification", false], ["Debtors and creditors", false], ["Accruals and provisions", false], ["Books closed", false]] },
+  { serviceCode: "BS_PL", checkpoints: [["Schedules prepared", false], ["Balance Sheet and P&L drafted", false], ["Partner review", false]] },
+  { serviceCode: "CASH_FLOW", checkpoints: [["Cash flow statement prepared", false], ["Review", false]] },
+  { serviceCode: "ITR", checkpoints: [["Tax computation", false], ["Return prepared", false], ["Return filed", true]] },
+  { serviceCode: "IT_AUDIT", checkpoints: [["Audit programme", false], ["Form 3CA / 3CB and 3CD", false], ["Report signing (DSC)", false], ["Report uploaded with the return", true]] },
+  { serviceCode: "STAT_AUDIT", checkpoints: [["Audit planning", false], ["Fieldwork and working papers", false], ["Financial statements and report", false], ["Report signed", true]] },
+  { serviceCode: "PAYROLL", checkpoints: [["Payroll run", false], ["Salary disbursement", false], ["PF, ESI and TDS payments", true], ["Registers updated", false]] },
+];
+
+/** One active version 1 checklist per service, only for services that have no checklist yet. */
+async function seedTemplates(): Promise<number> {
+  let created = 0;
+  for (const template of seedChecklists) {
+    const existing = await prisma.serviceTemplate.findFirst({ where: { serviceCode: template.serviceCode }, select: { id: true } });
+    if (existing) continue;
+    const name = seedServices.find((service) => service.code === template.serviceCode)?.name ?? template.serviceCode;
+    await prisma.serviceTemplate.create({
+      data: {
+        serviceCode: template.serviceCode,
+        version: 1,
+        name: `${name} checklist`,
+        checkpoints: {
+          create: template.checkpoints.map(([title, needsEvidence], index) => ({ seq: index + 1, title, needsEvidence })),
+        },
+      },
+    });
+    created += 1;
+  }
+  return created;
+}
+
 // --- Module 1.3: sample clients ---------------------------------------------------------
 // PANs, GSTINs, TANs and CINs below are synthetic but in valid format, so the validators can be tried on them.
 
@@ -542,6 +578,7 @@ async function main(): Promise<void> {
   const clientsCreated = await seedClients(staffIdByLogin);
   const tasksCreated = await seedTasks(staffIdByLogin);
   const notificationsCreated = await seedNotifications(userIdByLogin);
+  const templatesCreated = await seedTemplates();
 
   // Client logins
   for (const user of seedClientUsers) {
@@ -556,6 +593,7 @@ async function main(): Promise<void> {
   console.log(`Seeded ${seedTeams.length} teams, ${seedStaff.length} staff, ${seedServices.length} services.`);
   console.log(tasksCreated > 0 ? `Seeded ${tasksCreated} sample tasks across workflow stages.` : "Tasks already present — left them as they are.");
   console.log(notificationsCreated > 0 ? `Seeded ${notificationsCreated} sample notifications.` : "Sample notifications already present.");
+  console.log(templatesCreated > 0 ? `Seeded ${templatesCreated} recurring checklists.` : "Recurring checklists already present.");
   console.log(
     clientsCreated > 0
       ? `Seeded ${clientsCreated} sample clients (${sampleClients.length} in total are defined).`

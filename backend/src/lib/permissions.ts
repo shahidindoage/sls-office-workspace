@@ -61,6 +61,13 @@ export const PERMISSIONS = {
   // Notifications (Module 1.6) — everyone signed in reads and manages their own; the service always
   // filters by the signed-in user and never trusts a user id from the browser.
   "notification:read": [...ALL_STAFF, ...CLIENT_USERS],
+  // Recurring Work (Module 1.7) — record scope and who may approve live in recurring.service.
+  "recurring:read": ALL_STAFF,
+  "recurring:generate": ["PARTNER", "MANAGER_TL"],
+  "recurring:update": ["PARTNER", "MANAGER_TL", "TEAM_MEMBER"],
+  "recurring:review": ["PARTNER", "MANAGER_TL"],
+  // Checklists are masters, like services and teams.
+  "template:manage": PARTNER_AND_HR,
 } as const satisfies Record<string, readonly Role[] | "PUBLIC">;
 
 export type Action = keyof typeof PERMISSIONS;

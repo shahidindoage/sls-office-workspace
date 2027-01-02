@@ -2,8 +2,10 @@ import {
   Building,
   CalendarCheck,
   IdCard,
+  ListChecks,
   ListTodo,
   Network,
+  Repeat,
   Settings,
   LayoutDashboard,
   type LucideIcon,
@@ -31,8 +33,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Dashboard", to: "/", icon: LayoutDashboard, roles: STAFF },
       { label: "To-do Tasks", to: "/tasks", icon: ListTodo, roles: STAFF },
-      // Recurring Work (1.7) and Reminders (2.1) appear here once those pages exist.
-      // Hidden for now so the sidebar never links to a missing page.
+      { label: "Recurring Work", to: "/recurring", icon: Repeat, roles: STAFF },
+      // Reminders (2.1) appears here once that page exists.
     ],
   },
   {
@@ -56,6 +58,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Masters",
     items: [
       { label: "Services", to: "/services", icon: CalendarCheck, roles: STAFF },
+      { label: "Recurring Checklists", to: "/recurring-templates", icon: ListChecks, roles: STAFF },
       { label: "Settings", to: "/settings", icon: Settings, roles: ["PARTNER", "HR_ADMIN"] },
     ],
   },

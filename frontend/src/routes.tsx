@@ -22,6 +22,9 @@ import { CLIENT_WRITER_ROLES } from "@/modules/clients/api";
 import { TasksPage } from "@/modules/tasks/pages/TasksPage";
 import { TaskDetailPage } from "@/modules/tasks/pages/TaskDetailPage";
 import { TaskFormPage } from "@/modules/tasks/pages/TaskFormPage";
+import { RecurringPage } from "@/modules/recurring/pages/RecurringPage";
+import { RecurringDetailPage } from "@/modules/recurring/pages/RecurringDetailPage";
+import { RecurringTemplatesPage } from "@/modules/recurring/pages/RecurringTemplatesPage";
 
 export interface AppRoute {
   path: string;
@@ -136,6 +139,10 @@ export const appRoutes: AppRoute[] = [
   { path: "/tasks", element: <RequireAuth><TasksPage /></RequireAuth> },
   { path: "/tasks/new", element: <RequireAuth><TaskFormPage /></RequireAuth> },
   { path: "/tasks/:id", element: <RequireAuth><TaskDetailPage /></RequireAuth> },
+  // Module 1.7 — Recurring Work. Checklists are masters: everyone may read, HR & Admin and Partner change them.
+  { path: "/recurring", element: <RequireAuth><RecurringPage /></RequireAuth> },
+  { path: "/recurring/:id", element: <RequireAuth><RecurringDetailPage /></RequireAuth> },
+  { path: "/recurring-templates", element: <RequireAuth><RecurringTemplatesPage /></RequireAuth> },
   // Partner, Manager (TL) and HR & Admin add and change clients.
   {
     path: "/clients",
